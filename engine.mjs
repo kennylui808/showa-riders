@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.2.0';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.2.1';
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Rider Kick',zhMove:'超人飛踢',speed:205,jump:465,power:1,range:68,special:4,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Punch',zhMove:'超人拳',speed:185,jump:455,power:2,range:70,special:5,color:'#ff5954'},
