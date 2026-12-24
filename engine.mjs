@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.3.0';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.3.1';
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:220,jump:475,power:2,range:80,special:6,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:220,jump:475,power:2,range:80,special:6,color:'#ff5954'},
@@ -106,7 +106,11 @@ export function attack(g,special=false,normalPose='punch'){
  return true;
 }
 export function step(g,input,dt){dt=Math.max(0,Math.min(.1,dt));if(g.phase==='lost'){g.restartIn=Math.max(0,g.restartIn-dt);if(g.restartIn<=1e-8)Object.assign(g,makeGame(g.rider.id,g.difficulty,g.stage.id),{restartIn:0});return;}if(g.phase!=='playing')return;g.clock+=dt;const p=g.p,r=g.rider;p.inv=Math.max(0,p.inv-dt);p.cool=Math.max(0,p.cool-dt);p.fx=Math.max(0,p.fx-dt);
-p.vx=((input.right?1:0)-(input.left?1:0))*r.speed;if(p.vx&&!p.specialSequence)p.face=Math.sign(p.vx);p.spin=Math.max(0,(p.spin||0)-dt);const jumped=!!(input.jump&&p.ground);if(jumped){g.sounds.push('jump');p.vy=-r.jump;p.ground=false;if(r.id==='r2')p.spin=.32;}const oldY=p.y;p.x=Math.max(25,Math.min(WORLD-25,p.x+p.vx*dt));p.vy+=1250*dt;p.y+=p.vy*dt;p.ground=false;
+p.vx=((input.right?1:0)-(input.left?1:0))*r.speed;if(p.vx&&!p.specialSequence)p.face=Math.sign(p.vx);p.spin=Math.max(0,(p.spin||0)-dt);const jumped=!!(input.jump&&p.ground);if(jumped){g.sounds.push('jump');p.vy=-r.jump;p.ground=false;if(r.id==='r2')p.spin=.32;}const oldY=p.y;let dash=0;
+if(p.specialSequence?.kind==='r2'){const q=p.specialSequence;const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};dash=q.face*46*(ease((q.elapsed+dt-.12)/.44)-ease((q.elapsed-.12)/.44));
+ // Keep the automatic lunge on a supporting platform/ground if the player is standing still.
+ if(p.ground&&!p.vx){const support=g.ground.map(a=>[...a,FLOOR]).concat(g.platforms).find(([a,b,y])=>p.x>a&&p.x<b&&Math.abs(p.y-y)<1);if(support){const [a,b]=support;dash=q.face*Math.min(Math.abs(dash),Math.max(0,q.face>0?b-4-p.x:p.x-a-4));}}
+}p.x=Math.max(25,Math.min(WORLD-25,p.x+p.vx*dt+dash));p.vy+=1250*dt;p.y+=p.vy*dt;p.ground=false;
 const surfaces=g.ground.map(a=>[...a,FLOOR]).concat(g.platforms).sort((a,b)=>a[2]-b[2]);if(p.vy>=0){for(let [a,b,y] of surfaces){if(p.x>a&&p.x<b&&oldY<=y+1&&p.y>=y){p.y=y;p.vy=0;p.ground=true;if(y===FLOOR&&p.x>a+50&&p.x<b-50)p.checkpoint=p.x;break;}}}
 if(p.y>450){if(damage(g,25)&&g.phase==='playing'){p.x=p.checkpoint;p.y=FLOOR;p.vy=0;p.ground=true;}else if(g.phase==='playing'){p.x=p.checkpoint;p.y=FLOOR;p.vy=0;}}
 for(const t of g.tokens)if(!t.taken&&Math.abs(t.x-p.x)<30&&Math.abs(t.y-(p.y-24))<33)collect(g,t.id);
