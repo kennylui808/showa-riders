@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.2.8';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.2.9';
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:220,jump:475,power:2,range:80,special:6,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:220,jump:475,power:2,range:80,special:6,color:'#ff5954'},
@@ -8,7 +8,8 @@ export const RIDERS=[
 {id:'amazon',en:'Amazon',zh:'亞馬遜',move:'Super Great Slice',zhMove:'超級大切斷',speed:220,jump:475,power:2,range:80,special:6,color:'#fb7744'},
 {id:'stronger',en:'Stronger',zh:'強人',move:'Stronger Electric Kick',zhMove:'強人電踢',speed:220,jump:475,power:2,range:80,special:6,color:'#ffdf38'},
 {id:'black',en:'BLACK',zh:'BLACK',move:'Rider Kick',zhMove:'超人飛踢',speed:220,jump:475,power:2,range:80,special:6,color:'#ed5758',unlockStage:5},
-{id:'blackrx',en:'BLACK RX',zh:'BLACK RX',move:'RX Kick',zhMove:'RX 飛踢',speed:220,jump:475,power:2,range:80,special:6,color:'#78de9b',unlockStage:10}];
+{id:'shadowmoon',en:'Shadow Moon',zh:'月影',move:'Shadow Beam',zhMove:'月影光線',speed:220,jump:475,power:2,range:80,special:6,color:'#70ec99',unlockStage:10},
+{id:'blackrx',en:'BLACK RX',zh:'BLACK RX',move:'RX Kick',zhMove:'RX 飛踢',speed:220,jump:475,power:2,range:80,special:6,color:'#78de9b',unlockStage:15}];
 // The old save records exact cleared stages, including previously possible
 // out-of-order clears. Retain every record, but only its contiguous prefix
 // can unlock the next stage or bonus rider.
@@ -27,19 +28,20 @@ export function selectableStage(stage,completed=[]){
   const requested=Number(stage);
   return Math.min(maxUnlockedStage(completed),Math.max(1,Number.isFinite(requested)?Math.trunc(requested):1));
 }
-export function isRiderUnlocked(id,completed=[]){
+export function migrateRiderUnlocks(completed=[],stored=null){return stored&&typeof stored==='object'?{legacyRX:stored.legacyRX===true}:{legacyRX:contiguousCleared(completed)>=10}}
+export function isRiderUnlocked(id,completed=[],unlocks={}){
   const rider=RIDERS.find(r=>r.id===id);
-  return !!rider&&(!rider.unlockStage||contiguousCleared(completed)>=rider.unlockStage);
+  return !!rider&&(!rider.unlockStage||id==='blackrx'&&unlocks.legacyRX===true||contiguousCleared(completed)>=rider.unlockStage);
 }
-export function selectableRider(id,completed=[]){
-  return isRiderUnlocked(id,completed)?RIDERS.find(r=>r.id===id):null;
+export function selectableRider(id,completed=[],unlocks={}){
+  return isRiderUnlocked(id,completed,unlocks)?RIDERS.find(r=>r.id===id):null;
 }
-export function recordStageClear(completed,g){
+export function recordStageClear(completed,g,unlocks={}){
   completed=Array.isArray(completed)?completed:[];
   const stage=g?.stage?.id;
   if(g?.phase!=='won'||!isStageUnlocked(stage,completed)||completed.includes(stage))return {completed,unlocked:[]};
   const next=[...completed,stage];
-  return {completed:next,unlocked:RIDERS.filter(r=>!isRiderUnlocked(r.id,completed)&&isRiderUnlocked(r.id,next)).map(r=>r.id)};
+  return {completed:next,unlocked:RIDERS.filter(r=>!isRiderUnlocked(r.id,completed,unlocks)&&isRiderUnlocked(r.id,next,unlocks)).map(r=>r.id)};
 }
 const stageGround=[[0,450],[510,920],[980,1450],[1510,1970],[2030,2460],[2520,3200]];
 const plats=[[275,355,220],[580,700,195],[820,900,235],[1150,1260,215],[1600,1710,210],[1910,1970,230],[2180,2280,188]];
@@ -89,14 +91,14 @@ export function collect(g,id){const t=g.tokens.find(t=>t.id===id);if(!t||t.taken
 export function damage(g,n){const p=g.p;if(p.inv>0||g.phase!=='playing')return false;p.hp=Math.max(0,p.hp-n);g.sounds.push('hurt');p.inv=1.0;if(!p.hp){g.phase='lost';g.restartIn=3};return true}
 function resolveAttack(g,special,normalPose,hitIds){const p=g.p,r=g.rider;const punch=!special&&(normalPose==='punch'||normalPose==='slice');const reach=special?r.range+90:r.range;for(const e of g.enemies){if(e.hp<=0||hitIds.has(e.id)||Math.abs(e.y-p.y)>(punch?75:65))continue;const dx=(e.x-p.x)*p.face;const padding=punch?(e.boss?22:14):0;if(dx>=-20-padding&&dx<=reach+padding){hitIds.add(e.id);e.hp=Math.max(0,e.hp-(special?r.special:r.power));e.hit=.22;g.sounds.push('hit');if(!e.hp){p.score+=e.boss?1000:100;p.energy=Math.min(100,p.energy+10);if(e.boss){g.bossDead=true;g.sounds.push('boss');}}}}}
 export function queuePunch(g){if(g?.phase==='playing')g.p.punchBuffer=.36;}
-export const FINISHERS={r1:{duration:.78,impact:.42},r2:{duration:1.02,impact:.56},amazon:{duration:.7,impact:.34},riderman:{duration:.84,impact:.44}};
+export const FINISHERS={r1:{duration:.78,impact:.42},r2:{duration:1.02,impact:.56},amazon:{duration:.7,impact:.34},riderman:{duration:.84,impact:.44},shadowmoon:{duration:.82,impact:.42}};
 export function attack(g,special=false,normalPose='punch'){
  const p=g.p,r=g.rider;if(g.phase!=='playing'||p.cool>0||p.specialSequence||special&&p.energy<50)return false;
  if(special)p.energy-=50;
  const sequence=special&&FINISHERS[r.id];
  p.cool=special?1.14:.32;
  p.fx=sequence?sequence.duration:special?.36:normalPose==='punch'?.23:.16;
- p.special=special;p.attackPose=special?(r.id==='amazon'?'slice':r.id==='riderman'?'drill':'kick'):normalPose==='punch'&&r.id==='amazon'?'slice':normalPose;
+ p.special=special;p.attackPose=special?(r.id==='amazon'?'slice':r.id==='riderman'?'drill':r.id==='shadowmoon'?'beam':'kick'):normalPose==='punch'&&r.id==='amazon'?'slice':normalPose;
  g.sounds.push(special?'special':normalPose==='punch'?'punch':'kick');
  p.hitIds=new Set();p.punchActive=!special&&normalPose==='punch'?p.fx:0;if(p.punchActive)p.punchBuffer=0;
  if(sequence){p.specialSequence={...sequence,kind:r.id,elapsed:0,face:p.face,hit:false};}
