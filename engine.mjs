@@ -1,15 +1,15 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.3.5';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.4.0';
 export const RIDERS=[
-{id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:220,jump:475,power:2,range:80,special:6,color:'#4be876'},
-{id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:220,jump:475,power:2,range:80,special:6,color:'#ff5954'},
-{id:'v3',en:'V3',zh:'V3',move:'V3 Mach Kick',zhMove:'V3 馬赫飛踢',speed:220,jump:475,power:2,range:80,special:6,color:'#76ff8d'},
-{id:'riderman',en:'Riderman',zh:'騎士人',move:'Drill Arm',zhMove:'鑽頭手臂',speed:220,jump:475,power:2,range:80,special:6,color:'#ffd451'},
-{id:'x',en:'X',zh:'X',move:'X Kick',zhMove:'X 飛踢',speed:220,jump:475,power:2,range:80,special:6,color:'#9de6ff'},
-{id:'amazon',en:'Amazon',zh:'亞馬遜',move:'Super Great Slice',zhMove:'超級大切斷',speed:220,jump:475,power:2,range:80,special:6,color:'#fb7744'},
-{id:'stronger',en:'Stronger',zh:'強人',move:'Stronger Electric Kick',zhMove:'強人電踢',speed:220,jump:475,power:2,range:80,special:6,color:'#ffdf38'},
-{id:'black',en:'BLACK',zh:'BLACK',move:'Rider Kick',zhMove:'超人飛踢',speed:220,jump:475,power:2,range:80,special:6,color:'#ed5758',unlockStage:5},
-{id:'shadowmoon',en:'Shadow Moon',zh:'月影',move:'Shadow Beam',zhMove:'月影光線',speed:220,jump:475,power:2,range:80,special:6,color:'#70ec99',unlockStage:10},
-{id:'blackrx',en:'BLACK RX',zh:'BLACK RX',move:'RX Kick',zhMove:'RX 飛踢',speed:220,jump:475,power:2,range:80,special:6,color:'#78de9b',unlockStage:15}];
+{id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:220,jump:475,power:2,range:80,special:8,color:'#4be876'},
+{id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:220,jump:475,power:2,range:80,special:8,color:'#ff5954'},
+{id:'v3',en:'V3',zh:'V3',move:'V3 Reversal Kick',zhMove:'V3 反轉踢',speed:220,jump:475,power:2,range:80,special:8,color:'#76ff8d'},
+{id:'riderman',en:'Riderman',zh:'騎士人',move:'Drill Arm',zhMove:'鑽頭手臂',speed:220,jump:475,power:2,range:80,special:8,color:'#ffd451'},
+{id:'x',en:'X',zh:'X',move:'Vacuum Hell Wheel',zhMove:'真空地獄車',speed:220,jump:475,power:2,range:80,special:8,color:'#9de6ff'},
+{id:'amazon',en:'Amazon',zh:'亞馬遜',move:'Super Great Slice',zhMove:'超級大切斷',speed:220,jump:475,power:2,range:80,special:8,color:'#fb7744'},
+{id:'stronger',en:'Stronger',zh:'強人',move:'Super Electronic Drill Kick',zhMove:'超電子鑽頭踢',speed:220,jump:475,power:2,range:80,special:8,color:'#ffdf38'},
+{id:'black',en:'BLACK',zh:'BLACK',move:'Kingstone Flash',zhMove:'帝王石閃光',speed:220,jump:475,power:2,range:80,special:8,color:'#ed5758',unlockStage:5},
+{id:'shadowmoon',en:'Shadow Moon',zh:'月影',move:'Satan Saber',zhMove:'撒旦劍',speed:220,jump:475,power:2,range:80,special:8,color:'#70ec99',unlockStage:10},
+{id:'blackrx',en:'BLACK RX',zh:'BLACK RX',move:'Revolcrash',zhMove:'光劍必殺',speed:220,jump:475,power:2,range:80,special:8,color:'#78de9b',unlockStage:15}];
 // The old save records exact cleared stages, including previously possible
 // out-of-order clears. Retain every record, but only its contiguous prefix
 // can unlock the next stage or bonus rider.
@@ -89,24 +89,33 @@ const safeX=x=>{let seg=ground.find(([a,b])=>x>=a+36&&x<=b-36);if(seg)return x;r
 return {rider,stage,difficulty,sounds:[],projectiles:[],heals:(difficulty==='easy'?[430,870,1280,1760,2200,2700,3070,3500,3980,4450,4900,5400,5790,5960]:[1010,2045,2800,3330,4255,4890,5680,5900]).map(x=>({x:safeX(x),taken:false})),phase:'playing',clock:0,p:{x:80,y:300,vx:0,vy:0,face:1,hp:100,coins:0,energy:50,ground:true,inv:0,cool:0,fx:0,score:0,checkpoint:80},ground,platforms,tokens:[140,230,315,400,543,635,760,860,1035,1200,1370,1575,1655,1820,2100,2240,2380,2600,2730,2860,3020,3320,3430,3550,3650,3820,3950,4070,4250,4350,4500,4570,4760,4850,4980,5180,5300,5430,5500,5650,5760,5890,6010].map((raw,i)=>{let x=safeX(raw),surface=tokenSurfaces.find(a=>x>a[0]&&x<a[1]);return {x,y:surface?surface[2]-23:265,id:i,taken:false}}),enemies:[340,660,820,1110,1390,1650,1840,2150,2380,2830,3470,3600,3900,4310,4470,4830,4975,5290,5430,5700,5850].map((raw,i)=>regularEnemy(stage,raw,i,safeX,difficulty,m,regularM)).concat({x:6090,start:6090,y:300,hp:Math.ceil(12*m),maxHp:Math.ceil(12*m),v:45*m,dir:-1,boss:true,hit:0,id:99,name:stage.boss,shot:2.1,bossPattern:stageNumber%5}),bossDead:false}}
 export function collect(g,id){const t=g.tokens.find(t=>t.id===id);if(!t||t.taken)return false;t.taken=true;g.sounds.push('pickup');g.p.coins++;g.p.energy=Math.min(100,g.p.energy+9);g.p.score+=30;return true}
 export function damage(g,n){const p=g.p;if(p.inv>0||g.phase!=='playing')return false;p.hp=Math.max(0,p.hp-n);g.sounds.push('hurt');p.inv=1.0;if(!p.hp){g.phase='lost';g.restartIn=3};return true}
-function resolveAttack(g,special,normalPose,hitIds){const p=g.p,r=g.rider;const punch=!special&&(normalPose==='punch'||normalPose==='slice');const reach=special?r.range+90:r.range;for(const e of g.enemies){if(e.hp<=0||hitIds.has(e.id)||Math.abs(e.y-p.y)>(punch?75:65))continue;const dx=(e.x-p.x)*p.face;const padding=punch?(e.boss?22:14):0;if(dx>=-20-padding&&dx<=reach+padding){hitIds.add(e.id);e.hp=Math.max(0,e.hp-(special?r.special:r.power));e.hit=.22;g.sounds.push('hit');if(!e.hp){p.score+=e.boss?1000:100;p.energy=Math.min(100,p.energy+10);if(e.boss){g.bossDead=true;g.sounds.push('boss');}}}}}
+// Shared finite forward attack envelope. No hits behind or across the screen.
+export const SPECIAL_REACH=205,SPECIAL_VERTICAL=90;
+function resolveAttack(g,special,normalPose,hitIds,specialDamage=g.rider.special){const p=g.p,r=g.rider;const punch=!special&&normalPose!=='kick';const reach=special?SPECIAL_REACH:r.range;
+ for(const e of g.enemies){if(e.hp<=0||hitIds.has(e.id)||Math.abs(e.y-p.y)>(special?SPECIAL_VERTICAL:punch?75:65))continue;
+ const dx=(e.x-p.x)*p.face,padding=punch?(e.boss?22:14):0;
+ if(dx>=(special?0:-20-padding)&&dx<=reach+padding){hitIds.add(e.id);e.hp=Math.max(0,e.hp-(special?specialDamage:r.power));e.hit=.22;g.sounds.push('hit');if(!e.hp){p.score+=e.boss?1000:100;p.energy=Math.min(100,p.energy+10);if(e.boss){g.bossDead=true;g.sounds.push('boss')}}}}
+}
 export function queuePunch(g){if(g?.phase==='playing')g.p.punchBuffer=.36;}
-export const FINISHERS={r1:{duration:.78,impact:.42},r2:{duration:1.02,impact:.56},amazon:{duration:.7,impact:.34},riderman:{duration:.84,impact:.44},shadowmoon:{duration:.82,impact:.42}};
+export const FINISHERS={r1:{duration:.78,impact:.42},r2:{duration:1.02,impact:.56},v3:{duration:.96,impact:.32,secondImpact:.66},riderman:{duration:.84,impact:.44},x:{duration:.94,impact:.50},amazon:{duration:.7,impact:.34},stronger:{duration:.94,impact:.55},black:{duration:.84,impact:.42},shadowmoon:{duration:.86,impact:.46},blackrx:{duration:.86,impact:.46}};
+const SPECIAL_POSES={r1:'kick',r2:'kick',v3:'reversal',riderman:'drill',x:'vortex',amazon:'slice',stronger:'drillKick',black:'flash',shadowmoon:'sword',blackrx:'lightSword'};
+const PUNCH_POSES={amazon:'slice',x:'xslash',stronger:'electricPunch',black:'newPunch',shadowmoon:'beam'};
+
 export function attack(g,special=false,normalPose='punch'){
  const p=g.p,r=g.rider;if(g.phase!=='playing'||p.cool>0||p.specialSequence||special&&p.energy<50)return false;
  if(special)p.energy-=50;
  const sequence=special&&FINISHERS[r.id];
  p.cool=special?1.14:.32;
  p.fx=sequence?sequence.duration:special?.36:normalPose==='punch'?.23:.16;
- p.special=special;p.attackPose=special?(r.id==='amazon'?'slice':r.id==='riderman'?'drill':r.id==='shadowmoon'?'beam':'kick'):normalPose==='punch'&&r.id==='amazon'?'slice':normalPose;
+ p.special=special;p.attackPose=special?SPECIAL_POSES[r.id]:normalPose==='punch'?(PUNCH_POSES[r.id]||normalPose):normalPose;
  g.sounds.push(special?'special':normalPose==='punch'?'punch':'kick');
  p.hitIds=new Set();p.punchActive=!special&&normalPose==='punch'?p.fx:0;if(p.punchActive)p.punchBuffer=0;
- if(sequence){p.specialSequence={...sequence,kind:r.id,elapsed:0,face:p.face,hit:false};}
+ if(sequence){p.specialSequence={...sequence,kind:r.id,elapsed:0,face:p.face,hit:false,secondHit:false};}
  else resolveAttack(g,special,p.attackPose,p.hitIds);
  return true;
 }
 export function step(g,input,dt){dt=Math.max(0,Math.min(.1,dt));if(g.phase==='lost'){g.restartIn=Math.max(0,g.restartIn-dt);if(g.restartIn<=1e-8)Object.assign(g,makeGame(g.rider.id,g.difficulty,g.stage.id),{restartIn:0});return;}if(g.phase!=='playing')return;g.clock+=dt;const p=g.p,r=g.rider;p.inv=Math.max(0,p.inv-dt);p.cool=Math.max(0,p.cool-dt);p.fx=Math.max(0,p.fx-dt);
-p.vx=((input.right?1:0)-(input.left?1:0))*r.speed;if(p.vx&&!p.specialSequence)p.face=Math.sign(p.vx);p.spin=Math.max(0,(p.spin||0)-dt);const jumped=!!(input.jump&&p.ground);if(jumped){g.sounds.push('jump');p.vy=-r.jump;p.ground=false;if(r.id==='r2')p.spin=.32;}const oldY=p.y;let dash=0;
+p.vx=((input.right?1:0)-(input.left?1:0))*r.speed;if(p.vx&&!p.specialSequence)p.face=Math.sign(p.vx);p.spin=Math.max(0,(p.spin||0)-dt);const jumped=!!(input.jump&&p.ground);if(jumped){g.sounds.push('jump');p.vy=-r.jump;p.ground=false;if(r.id==='r2'||r.id==='v3'){p.spin=p.spinDuration=r.id==='v3'?.44:.32;}}const oldY=p.y;let dash=0;
 if(p.specialSequence?.kind==='r2'){const q=p.specialSequence;const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};dash=q.face*46*(ease((q.elapsed+dt-.12)/.44)-ease((q.elapsed-.12)/.44));
  // Keep the automatic lunge on a supporting platform/ground if the player is standing still.
  if(p.ground&&!p.vx){const support=g.ground.map(a=>[...a,FLOOR]).concat(g.platforms).find(([a,b,y])=>p.x>a&&p.x<b&&Math.abs(p.y-y)<1);if(support){const [a,b]=support;dash=q.face*Math.min(Math.abs(dash),Math.max(0,q.face>0?b-4-p.x:p.x-a-4));}}
@@ -127,5 +136,5 @@ const boss=g.enemies.at(-1);if(boss.hp>0&&Math.abs(boss.x-p.x)<430){boss.shot-=d
 for(const b of g.projectiles){b.life-=dt;b.x+=b.vx*dt;b.vy+=b.gravity*dt;b.y+=b.vy*dt;if(b.y>FLOOR+18)b.life=0;if(Math.abs(b.x-p.x)<18&&Math.abs(b.y-(p.y-25))<22){damage(g,g.difficulty==='easy'?4:g.difficulty==='hard'?15:10);b.life=0}}
 g.projectiles=g.projectiles.filter(b=>b.life>0);
 if(p.punchActive>0&&g.phase==='playing'){resolveAttack(g,false,p.attackPose,p.hitIds);p.punchActive=Math.max(0,p.punchActive-dt);}
-if(p.specialSequence){const seq=p.specialSequence;seq.elapsed=Math.min(seq.duration,seq.elapsed+dt);if(!seq.hit&&seq.elapsed+1e-8>=seq.impact&&g.phase==='playing'){seq.hit=true;resolveAttack(g,true,p.attackPose,p.hitIds)}if(seq.elapsed+1e-8>=seq.duration){p.specialSequence=null;p.special=false;p.fx=0;}}else if(input.special&&attack(g,true)){}else if(jumped){if(!attack(g,false,'kick')&&!p.special){p.attackPose='kick';p.fx=Math.max(.16,p.fx);}}else if(input.kick||p.punchBuffer>0)attack(g);p.punchBuffer=Math.max(0,(p.punchBuffer||0)-dt);if(g.phase==='playing'&&p.x>=WORLD-75&&p.vx>0&&g.bossDead)g.phase='won';
+if(p.specialSequence){const seq=p.specialSequence;seq.elapsed=Math.min(seq.duration,seq.elapsed+dt);if(!seq.hit&&seq.elapsed+1e-8>=seq.impact&&g.phase==='playing'){seq.hit=true;resolveAttack(g,true,p.attackPose,p.hitIds,seq.secondImpact?r.special/2:r.special)}if(seq.secondImpact&&!seq.secondHit&&seq.elapsed+1e-8>=seq.secondImpact&&g.phase==='playing'){seq.secondHit=true;resolveAttack(g,true,p.attackPose,new Set(),r.special/2)}if(seq.elapsed+1e-8>=seq.duration){p.specialSequence=null;p.special=false;p.fx=0;}}else if(input.special&&attack(g,true)){}else if(jumped){if(!attack(g,false,'kick')&&!p.special){p.attackPose='kick';p.fx=Math.max(.16,p.fx);}}else if(input.kick||p.punchBuffer>0)attack(g);p.punchBuffer=Math.max(0,(p.punchBuffer||0)-dt);if(g.phase==='playing'&&p.x>=WORLD-75&&p.vx>0&&g.bossDead)g.phase='won';
 }
