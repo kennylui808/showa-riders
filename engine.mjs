@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.2.4';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.2.5';
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Rider Kick',zhMove:'超人飛踢',speed:205,jump:465,power:1,range:68,special:4,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Punch',zhMove:'超人拳',speed:185,jump:455,power:2,range:70,special:5,color:'#ff5954'},
@@ -66,11 +66,11 @@ const firstGround=stageGround.map((a,i)=>i===0?[a[0],a[1]+stageNumber-1]:i===sta
 const regularM=difficulty==='easy'?Math.min(1,.8+(stageNumber-1)*.01):m;
 let platforms=plats.concat([[3380,3500,205],[3620,3735,230],[3890,4010,180],[4290,4430,212],[4510,4620,238],[4790,4915,190],[5210,5350,220],[5465,5550,199],[5670,5800,217]]).map((a,i)=>[a[0]+(stageNumber-1)%13,a[1]+(stageNumber-1)%13,a[2]+((stageNumber+i)%7)*4-12]);
 if(stageNumber>5){platforms=[];for(let i=0;i<ground.length-1;i++){let [a,b]=ground[i],n=stageNumber+i,w=94+(n*9)%40,x=a+Math.round((b-a)*(.23+(n%4)*.08));platforms.push([x,x+w,194+(n%5)*13]);if(n%2===0&&b-x>w+128)platforms.push([b-125,b-20,228]);}}
-// Moderate-height platforms become comfortable first jumps instead of
-// requiring a separate step. Keep their original widths and follow their
-// new height with the gems. Only genuinely high platforms retain a step.
+// Align every lowest platform to a single height: 64px above the floor.
+// Moderate platforms use that height directly, and genuinely high ones
+// use a support at the same height. Gems follow their original platform.
 const DIRECT_RISE=64, MODERATE_RISE=92;
-platforms=platforms.map(([a,b,y])=>[a,b,FLOOR-y<=MODERATE_RISE?Math.max(y,FLOOR-DIRECT_RISE):y]);
+platforms=platforms.map(([a,b,y])=>[a,b,FLOOR-y<=MODERATE_RISE?FLOOR-DIRECT_RISE:y]);
 const tokenSurfaces=platforms.slice();
 for(const [a,b,y] of tokenSurfaces){
   if(FLOOR-y<=DIRECT_RISE)continue;
@@ -81,7 +81,7 @@ for(const [a,b,y] of tokenSurfaces){
   const anchor=fromLeft?q.a+Math.min(19,(q.b-q.a)/2):q.b-Math.min(19,(q.b-q.a)/2);
   let x=fromLeft?anchor-48:anchor-24;
   x=Math.max(q.l+4,Math.min(q.r-76,x));
-  platforms.push([x,x+72,Math.round((FLOOR+y)/2)]);
+  platforms.push([x,x+72,FLOOR-DIRECT_RISE]);
 }
 const safeX=x=>{let seg=ground.find(([a,b])=>x>=a+36&&x<=b-36);if(seg)return x;return ground.map(([a,b])=>Math.min(b-40,Math.max(a+40,x))).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x))[0]};
 return {rider,stage,difficulty,sounds:[],projectiles:[],heals:(difficulty==='easy'?[430,870,1280,1760,2200,2700,3070,3500,3980,4450,4900,5400,5790,5960]:[1010,2045,2800,3330,4255,4890,5680,5900]).map(x=>({x:safeX(x),taken:false})),phase:'playing',clock:0,p:{x:80,y:300,vx:0,vy:0,face:1,hp:100,coins:0,energy:50,ground:true,inv:0,cool:0,fx:0,score:0,checkpoint:80},ground,platforms,tokens:[140,230,315,400,543,635,760,860,1035,1200,1370,1575,1655,1820,2100,2240,2380,2600,2730,2860,3020,3320,3430,3550,3650,3820,3950,4070,4250,4350,4500,4570,4760,4850,4980,5180,5300,5430,5500,5650,5760,5890,6010].map((raw,i)=>{let x=safeX(raw),surface=tokenSurfaces.find(a=>x>a[0]&&x<a[1]);return {x,y:surface?surface[2]-23:265,id:i,taken:false}}),enemies:[340,660,820,1110,1390,1650,1840,2150,2380,2830,3470,3600,3900,4310,4470,4830,4975,5290,5430,5700,5850].map((raw,i)=>regularEnemy(stage,raw,i,safeX,difficulty,m,regularM)).concat({x:6090,start:6090,y:300,hp:Math.ceil(12*m),maxHp:Math.ceil(12*m),v:45*m,dir:-1,boss:true,hit:0,id:99,name:stage.boss,shot:2.1,bossPattern:stageNumber%5}),bossDead:false}}
