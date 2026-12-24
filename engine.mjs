@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.2.2';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.2.3';
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Rider Kick',zhMove:'超人飛踢',speed:205,jump:465,power:1,range:68,special:4,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Punch',zhMove:'超人拳',speed:185,jump:455,power:2,range:70,special:5,color:'#ff5954'},
@@ -68,10 +68,11 @@ let platforms=plats.concat([[3380,3500,205],[3620,3735,230],[3890,4010,180],[429
 if(stageNumber>5){platforms=[];for(let i=0;i<ground.length-1;i++){let [a,b]=ground[i],n=stageNumber+i,w=94+(n*9)%40,x=a+Math.round((b-a)*(.23+(n%4)*.08));platforms.push([x,x+w,194+(n%5)*13]);if(n%2===0&&b-x>w+128)platforms.push([b-125,b-20,228]);}}
 // Keep each original upper platform and its gem placement. A lower, visibly
 // staggered step gives every Rider a two-jump route using existing physics;
-// each vertical rise is under 67px, below the shortest Rider's jump apex.
+// each step rise is at most 66px. Platforms 72px or less above the floor
+// are directly reachable by every Rider even at the live loop's .05s cap.
 const tokenSurfaces=platforms.slice();
 for(const [a,b,y] of tokenSurfaces){
-  if(FLOOR-y<=56)continue;
+  if(FLOOR-y<=72)continue;
   const overlaps=ground.map(([l,r])=>({l,r,a:Math.max(a,l+6),b:Math.min(b,r-6)})).filter(q=>q.b-q.a>20).sort((u,v)=>(v.b-v.a)-(u.b-u.a));
   const q=overlaps[0];
   if(!q)continue;
