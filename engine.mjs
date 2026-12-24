@@ -1,14 +1,14 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.2.7';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.2.8';
 export const RIDERS=[
-{id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:205,jump:465,power:1,range:68,special:6,color:'#4be876'},
-{id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:185,jump:455,power:2,range:70,special:8,color:'#ff5954'},
-{id:'v3',en:'V3',zh:'V3',move:'V3 Mach Kick',zhMove:'V3 馬赫飛踢',speed:250,jump:455,power:1,range:85,special:4,color:'#76ff8d'},
-{id:'riderman',en:'Riderman',zh:'騎士人',move:'Rope Arm',zhMove:'繩索手臂',speed:210,jump:455,power:1,range:135,special:3,color:'#ffd451'},
-{id:'x',en:'X',zh:'X',move:'X Kick',zhMove:'X 飛踢',speed:205,jump:470,power:1,range:108,special:4,color:'#9de6ff'},
-{id:'amazon',en:'Amazon',zh:'亞馬遜',move:'Super Great Slice',zhMove:'超級大切斷',speed:235,jump:525,power:2,range:58,special:7,color:'#fb7744'},
-{id:'stronger',en:'Stronger',zh:'強人',move:'Stronger Electric Kick',zhMove:'強人電踢',speed:190,jump:465,power:1,range:90,special:6,color:'#ffdf38'},
-{id:'black',en:'BLACK',zh:'BLACK',move:'Rider Kick',zhMove:'超人飛踢',speed:220,jump:475,power:2,range:80,special:5,color:'#ed5758',unlockStage:5},
-{id:'blackrx',en:'BLACK RX',zh:'BLACK RX',move:'RX Kick',zhMove:'RX 飛踢',speed:245,jump:495,power:2,range:95,special:6,color:'#78de9b',unlockStage:10}];
+{id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:220,jump:475,power:2,range:80,special:6,color:'#4be876'},
+{id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:220,jump:475,power:2,range:80,special:6,color:'#ff5954'},
+{id:'v3',en:'V3',zh:'V3',move:'V3 Mach Kick',zhMove:'V3 馬赫飛踢',speed:220,jump:475,power:2,range:80,special:6,color:'#76ff8d'},
+{id:'riderman',en:'Riderman',zh:'騎士人',move:'Drill Arm',zhMove:'鑽頭手臂',speed:220,jump:475,power:2,range:80,special:6,color:'#ffd451'},
+{id:'x',en:'X',zh:'X',move:'X Kick',zhMove:'X 飛踢',speed:220,jump:475,power:2,range:80,special:6,color:'#9de6ff'},
+{id:'amazon',en:'Amazon',zh:'亞馬遜',move:'Super Great Slice',zhMove:'超級大切斷',speed:220,jump:475,power:2,range:80,special:6,color:'#fb7744'},
+{id:'stronger',en:'Stronger',zh:'強人',move:'Stronger Electric Kick',zhMove:'強人電踢',speed:220,jump:475,power:2,range:80,special:6,color:'#ffdf38'},
+{id:'black',en:'BLACK',zh:'BLACK',move:'Rider Kick',zhMove:'超人飛踢',speed:220,jump:475,power:2,range:80,special:6,color:'#ed5758',unlockStage:5},
+{id:'blackrx',en:'BLACK RX',zh:'BLACK RX',move:'RX Kick',zhMove:'RX 飛踢',speed:220,jump:475,power:2,range:80,special:6,color:'#78de9b',unlockStage:10}];
 // The old save records exact cleared stages, including previously possible
 // out-of-order clears. Retain every record, but only its contiguous prefix
 // can unlock the next stage or bonus rider.
@@ -89,14 +89,14 @@ export function collect(g,id){const t=g.tokens.find(t=>t.id===id);if(!t||t.taken
 export function damage(g,n){const p=g.p;if(p.inv>0||g.phase!=='playing')return false;p.hp=Math.max(0,p.hp-n);g.sounds.push('hurt');p.inv=1.0;if(!p.hp){g.phase='lost';g.restartIn=3};return true}
 function resolveAttack(g,special,normalPose,hitIds){const p=g.p,r=g.rider;const punch=!special&&(normalPose==='punch'||normalPose==='slice');const reach=special?r.range+90:r.range;for(const e of g.enemies){if(e.hp<=0||hitIds.has(e.id)||Math.abs(e.y-p.y)>(punch?75:65))continue;const dx=(e.x-p.x)*p.face;const padding=punch?(e.boss?22:14):0;if(dx>=-20-padding&&dx<=reach+padding){hitIds.add(e.id);e.hp=Math.max(0,e.hp-(special?r.special:r.power));e.hit=.22;g.sounds.push('hit');if(!e.hp){p.score+=e.boss?1000:100;p.energy=Math.min(100,p.energy+10);if(e.boss){g.bossDead=true;g.sounds.push('boss');}}}}}
 export function queuePunch(g){if(g?.phase==='playing')g.p.punchBuffer=.36;}
-export const FINISHERS={r1:{duration:.78,impact:.42},r2:{duration:1.02,impact:.56},amazon:{duration:.7,impact:.34}};
+export const FINISHERS={r1:{duration:.78,impact:.42},r2:{duration:1.02,impact:.56},amazon:{duration:.7,impact:.34},riderman:{duration:.84,impact:.44}};
 export function attack(g,special=false,normalPose='punch'){
  const p=g.p,r=g.rider;if(g.phase!=='playing'||p.cool>0||p.specialSequence||special&&p.energy<50)return false;
  if(special)p.energy-=50;
  const sequence=special&&FINISHERS[r.id];
- p.cool=sequence?sequence.duration+.12:special?.7:.32;
+ p.cool=special?1.14:.32;
  p.fx=sequence?sequence.duration:special?.36:normalPose==='punch'?.23:.16;
- p.special=special;p.attackPose=special?(r.id==='amazon'?'slice':r.id==='riderman'?'rope':'kick'):normalPose==='punch'&&r.id==='amazon'?'slice':normalPose;
+ p.special=special;p.attackPose=special?(r.id==='amazon'?'slice':r.id==='riderman'?'drill':'kick'):normalPose==='punch'&&r.id==='amazon'?'slice':normalPose;
  g.sounds.push(special?'special':normalPose==='punch'?'punch':'kick');
  p.hitIds=new Set();p.punchActive=!special&&normalPose==='punch'?p.fx:0;if(p.punchActive)p.punchBuffer=0;
  if(sequence){p.specialSequence={...sequence,kind:r.id,elapsed:0,face:p.face,hit:false};}
