@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.2.3';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.2.4';
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Rider Kick',zhMove:'超人飛踢',speed:205,jump:465,power:1,range:68,special:4,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Punch',zhMove:'超人拳',speed:185,jump:455,power:2,range:70,special:5,color:'#ff5954'},
@@ -66,13 +66,14 @@ const firstGround=stageGround.map((a,i)=>i===0?[a[0],a[1]+stageNumber-1]:i===sta
 const regularM=difficulty==='easy'?Math.min(1,.8+(stageNumber-1)*.01):m;
 let platforms=plats.concat([[3380,3500,205],[3620,3735,230],[3890,4010,180],[4290,4430,212],[4510,4620,238],[4790,4915,190],[5210,5350,220],[5465,5550,199],[5670,5800,217]]).map((a,i)=>[a[0]+(stageNumber-1)%13,a[1]+(stageNumber-1)%13,a[2]+((stageNumber+i)%7)*4-12]);
 if(stageNumber>5){platforms=[];for(let i=0;i<ground.length-1;i++){let [a,b]=ground[i],n=stageNumber+i,w=94+(n*9)%40,x=a+Math.round((b-a)*(.23+(n%4)*.08));platforms.push([x,x+w,194+(n%5)*13]);if(n%2===0&&b-x>w+128)platforms.push([b-125,b-20,228]);}}
-// Keep each original upper platform and its gem placement. A lower, visibly
-// staggered step gives every Rider a two-jump route using existing physics;
-// each step rise is at most 66px. Platforms 72px or less above the floor
-// are directly reachable by every Rider even at the live loop's .05s cap.
+// Moderate-height platforms become comfortable first jumps instead of
+// requiring a separate step. Keep their original widths and follow their
+// new height with the gems. Only genuinely high platforms retain a step.
+const DIRECT_RISE=64, MODERATE_RISE=92;
+platforms=platforms.map(([a,b,y])=>[a,b,FLOOR-y<=MODERATE_RISE?Math.max(y,FLOOR-DIRECT_RISE):y]);
 const tokenSurfaces=platforms.slice();
 for(const [a,b,y] of tokenSurfaces){
-  if(FLOOR-y<=72)continue;
+  if(FLOOR-y<=DIRECT_RISE)continue;
   const overlaps=ground.map(([l,r])=>({l,r,a:Math.max(a,l+6),b:Math.min(b,r-6)})).filter(q=>q.b-q.a>20).sort((u,v)=>(v.b-v.a)-(u.b-u.a));
   const q=overlaps[0];
   if(!q)continue;
