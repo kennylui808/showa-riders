@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.4.0';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.4.1';
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:220,jump:475,power:2,range:80,special:8,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:220,jump:475,power:2,range:80,special:8,color:'#ff5954'},
@@ -13,6 +13,10 @@ export const RIDERS=[
 // The old save records exact cleared stages, including previously possible
 // out-of-order clears. Retain every record, but only its contiguous prefix
 // can unlock the next stage or bonus rider.
+// Chapter preview selector: only the existing Japanese campaign is playable.
+export const COUNTRIES=[{id:'jp',name:'日本',playable:true}];
+export function cycleCountry(index,dir){return (Math.max(0,Math.min(COUNTRIES.length-1,Math.trunc(Number(index)||0)))+Math.sign(dir)+COUNTRIES.length)%COUNTRIES.length}
+export function canPlayCountry(index){return COUNTRIES[index]?.playable===true}
 export function contiguousCleared(completed=[]){
   if(!Array.isArray(completed))return 0;
   let through=0;while(through<STAGES.length&&completed.includes(through+1))through++;
