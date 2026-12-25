@@ -79,8 +79,9 @@ const biomeMonsters=['mammoth','gorgom-bat','mammoth','icarus','crab','drillmole
 const biomeBosses=[19,18,17,2,3,10,6,15,11,14,5,8,9,16,1,12,7,4,13,20];
 export const STAGES=rows.map((r,i)=>{
 const bossId=biomeBosses[i],boss=rows[bossId-1];
-const soldier='soldier-'+(boss[4]==='delza'?'black':boss[4])+'.png';
+const squad=['shocker','destron','god','gedon','garanda','black'][i<12?Math.floor(i/3):4+Math.floor((i-12)/4)];
+const soldier='soldier-'+squad+'.png';
 const regularSprites=['monster-'+biomeMonsters[i]+'.png',soldier];
 const monsterTier=MONSTERS.find(m=>m.id===activeMonsters[Math.floor(i/2)]).tier;
-return {id:i+1,...locations[i],boss:boss[2],bossZh:boss[3],group:boss[4],bossSprite:'boss'+bossId+'.png',regularSprites,monsterTier};
+return {id:i+1,...locations[i],boss:boss[2],bossZh:boss[3],group:squad,bossSprite:'boss'+bossId+'.png',regularSprites,monsterTier};
 })

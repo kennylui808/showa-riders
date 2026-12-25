@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.5.9';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.5.10';
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:220,jump:570,power:2,range:80,special:8,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:220,jump:570,power:2,range:80,special:8,color:'#ff5954'},
@@ -53,7 +53,7 @@ export function recordStageClear(completed,g,unlocks={}){
 }
 const stageGround=[[0,450],[510,920],[980,1450],[1510,1970],[2030,2460],[2520,3200]];
 const plats=[[275,355,220],[580,700,195],[820,900,235],[1150,1260,215],[1600,1710,210],[1910,1970,230],[2180,2280,188]];
-export const WORLD=6400,FLOOR=300;
+export const WORLD=6400,FLOOR=300,PICKUP_RISE=35;
 // Small arcade balance variations by the creature's tier. Easy keeps HP
 // modest while stages still increase movement, contact strength and boss HP.
 const enemyTiers={
@@ -76,10 +76,10 @@ function healingLocations(difficulty,stage){
  const block=Math.floor((stage-1)/5);
  // Hand-space campaign pickups away from enemy patrol centers.
  if(difficulty==='normal')return [
-  [410,880,1320,1770,2310,2900,3370,3830,4380,4900,5360,5900],
-  [430,990,1720,2300,2900,3380,4060,4700,5360,5900],
-  [460,1180,1770,2450,3120,3780,4400,5160,5900],
-  [430,1320,2230,3130,4030,4910,5900]
+  [1320,1770,2310,2900,3370,3830,4380,4900,5900],
+  [1720,2300,2900,3380,4060,4700,5360,5900],
+  [1770,2450,3120,3780,4400,5160,5900],
+  [1320,2230,3130,4030,4910,5900]
  ][block];
  const slots=difficulty==='easy'?[430,870,1280,1760,2200,2700,3070,3500,3980,4450,4900,5400,5790,5960]:[1010,2045,2800,3330,4255,4890,5680,5900];
  const count=slots.length-block;
@@ -99,10 +99,27 @@ const tokenSurfaces=platforms.slice();
 const safeX=x=>{let seg=ground.find(([a,b])=>x>=a+36&&x<=b-36);if(seg)return x;return ground.map(([a,b])=>Math.min(b-40,Math.max(a+40,x))).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x))[0]};
 // Preserve gem identities and counts; center each existing platform group.
 const gemGroups=new Map();
-const tokens=[140,230,315,400,543,635,760,860,1035,1200,1370,1575,1655,1820,2100,2240,2380,2600,2730,2860,3020,3320,3430,3550,3650,3820,3950,4070,4250,4350,4500,4570,4760,4850,4980,5180,5300,5430,5500,5650,5760,5890,6010].map((raw,i)=>{const x=safeX(raw),surface=tokenSurfaces.find(a=>x>a[0]&&x<a[1]);const t={x,y:surface?surface[2]-23:265,id:i,taken:false};if(surface){if(!gemGroups.has(surface))gemGroups.set(surface,[]);gemGroups.get(surface).push(t);}return t;});
+const tokens=[140,230,315,400,543,635,760,860,1035,1200,1370,1575,1655,1820,2100,2240,2380,2600,2730,2860,3020,3320,3430,3550,3650,3820,3950,4070,4250,4350,4500,4570,4760,4850,4980,5180,5300,5430,5500,5650,5760,5890,6010].map((raw,i)=>{const x=safeX(raw),surface=tokenSurfaces.find(a=>x>a[0]&&x<a[1]);const t={x,y:surface?surface[2]-PICKUP_RISE:FLOOR-PICKUP_RISE,id:i,taken:false};if(surface){if(!gemGroups.has(surface))gemGroups.set(surface,[]);gemGroups.get(surface).push(t);}return t;});
 for(const [surface,group] of gemGroups){const [l,r]=surface,mid=(l+r)/2,spacing=Math.min(26,(r-l-20)/Math.max(1,group.length-1));group.forEach((t,i)=>{t.x=mid+(i-(group.length-1)/2)*spacing;});}
-// Empty high platforms don't need an extra stair; keep one low ledge instead.
-for(const surface of tokenSurfaces){if(FLOOR-surface[2]>DIRECT_RISE&&!gemGroups.has(surface))surface[2]=FLOOR-DIRECT_RISE;}
+// Keep at most two purposeful double stacks, spread through the level.
+const rewardedHigh=tokenSurfaces.filter(p=>FLOOR-p[2]>DIRECT_RISE&&gemGroups.has(p));
+const keepHigh=new Set();
+if(rewardedHigh.length){
+ const preferred=rewardedHigh.filter(([a,b])=>(a+b)/2>=2200);
+ const pool=preferred.length?preferred:rewardedHigh;
+ keepHigh.add(pool.reduce((a,b)=>Math.abs((a[0]+a[1])/2-3850)<Math.abs((b[0]+b[1])/2-3850)?a:b));
+ if(rewardedHigh.length>1){
+   const first=rewardedHigh.filter(p=>!keepHigh.has(p)).reduce((a,b)=>Math.abs((a[0]+a[1])/2-1550)<Math.abs((b[0]+b[1])/2-1550)?a:b);
+   if(Math.abs((first[0]+first[1])/2-([...keepHigh][0][0]+[...keepHigh][0][1])/2)>=500)keepHigh.add(first);
+ }
+}
+for(const surface of tokenSurfaces){if(FLOOR-surface[2]>DIRECT_RISE&&!keepHigh.has(surface)){surface[2]=FLOOR-DIRECT_RISE;for(const t of gemGroups.get(surface)||[])t.y=surface[2]-PICKUP_RISE;}}
+// A single prize needs only a short ledge; longer ledges earn their space.
+for(const surface of tokenSurfaces){
+ const [a,b]=surface,mid=(a+b)/2,count=gemGroups.get(surface)?.length||1;
+ const width=Math.min(b-a,count===1?72:100+26*(count-2));
+ surface[0]=mid-width/2;surface[1]=mid+width/2;
+}
 for(const [a,b,y] of tokenSurfaces){
   if(FLOOR-y<=DIRECT_RISE)continue;
   const overlaps=ground.map(([l,r])=>({l,r,a:Math.max(a,l+6),b:Math.min(b,r-6)})).filter(q=>q.b-q.a>20).sort((u,v)=>(v.b-v.a)-(u.b-u.a));
@@ -117,16 +134,42 @@ for(const [a,b,y] of tokenSurfaces){
 // Redistribute nearby ground gems to empty ledges; every jump has a reward.
 for(const surface of platforms.slice().sort((a,b)=>a[0]-b[0]||b[2]-a[2])){
   const [a,b,y]=surface;
-  if(tokens.some(t=>t.y===y-23&&t.x>a&&t.x<b))continue;
+  if(tokens.some(t=>t.y===y-PICKUP_RISE&&t.x>a&&t.x<b))continue;
   const mid=(a+b)/2;
   const donor=tokens.filter(t=>t.y===265).sort((u,v)=>Math.abs(u.x-mid)-Math.abs(v.x-mid))[0];
-  if(donor){donor.x=mid;donor.y=y-23;}
+  if(donor){donor.x=mid;donor.y=y-PICKUP_RISE;}
+}
+// Ground and ledge pickups float at the same height relative to their footing.
+const heals=healingLocations(difficulty,stageNumber).map(x=>({x:safeX(x),y:FLOOR-PICKUP_RISE,taken:false}));
+if(difficulty==='normal'){
+  // Swap a single ledge gem with a middle-section refill; never add an extra pickup.
+  const candidates=tokenSurfaces.filter(([a,b,y])=>a>=2200&&b<=5300&&tokens.filter(t=>t.y===y-PICKUP_RISE&&t.x>a&&t.x<b).length===1);
+  let best=null;
+  for(const [index,h] of heals.entries()){
+    if(index===0||index===heals.length-1||h.x<2200)continue;
+    for(const p of candidates){const mid=(p[0]+p[1])/2,d=Math.abs(mid-h.x);if(!best||d<best.d)best={h,p,mid,d};}
+  }
+  if(best){const {h,p,mid}=best;const t=tokens.find(t=>t.y===p[2]-PICKUP_RISE&&t.x>p[0]&&t.x<p[1]);t.x=h.x;t.y=FLOOR-PICKUP_RISE;h.x=mid;h.y=p[2]-PICKUP_RISE;}
+  heals.sort((a,b)=>a.x-b.x);
+}
+// Keep ground pickups clear of one another (including the last refill before the boss).
+const occupied=heals.filter(h=>h.y===FLOOR-PICKUP_RISE).map(h=>h.x);
+for(const t of tokens.filter(t=>t.y===FLOOR-PICKUP_RISE).sort((a,b)=>a.x-b.x)){
+ const original=t.x;
+ for(let d=0;d<=180;d+=4){
+  const x=[original+d,original-d].map(safeX).find(x=>occupied.every(other=>Math.abs(other-x)>=24));
+  if(x!==undefined){t.x=x;break;}
+ }
+ occupied.push(t.x);
 }
 // One optional hidden reward on a rewarding second ledge, never a third platform.
 const highLedges=tokenSurfaces.filter(([a,b,y])=>y===FLOOR-2*DIRECT_RISE);
-const chosen=highLedges.length?highLedges[(stageNumber*3)%highLedges.length]:null;
-const bonusTokens=chosen?[{x:(chosen[0]+chosen[1])/2,y:chosen[2]-92,id:43,kind:stageNumber%3===0?'heal':'gem',taken:false,hidden:true,ledgeY:chosen[2]}]:[];
-return {rider,stage,difficulty,sounds:[],projectiles:[],heals:healingLocations(difficulty,stageNumber).map(x=>({x:safeX(x),taken:false})),phase:'playing',clock:0,p:{x:80,y:300,vx:0,vy:0,face:1,hp:100,coins:0,energy:ENERGY_CHARGE,ground:true,inv:0,cool:0,fx:0,score:0,checkpoint:80},ground,platforms,tokens,bonusTokens,enemies:[340,660,820,1110,1390,1650,1840,2150,2380,2830,3470,3600,3900,4310,4470,4830,4975,5290,5430,5700,5850].map((raw,i)=>regularEnemy(stage,raw,i,safeX,difficulty,m,regularM)).concat({x:6090,start:6090,y:300,hp:Math.ceil(12*m),maxHp:Math.ceil(12*m),v:45*m,dir:-1,boss:true,hit:0,id:99,name:stage.boss,shot:2.1,bossPattern:stageNumber%5}),bossDead:false}}
+const healingBonus=stageNumber%3===0;
+const lateLedges=highLedges.filter(([a,b])=>(a+b)/2>=2200);
+const availableBonusLedges=healingBonus&&lateLedges.length?lateLedges:highLedges;
+const chosen=availableBonusLedges.length?availableBonusLedges[(stageNumber*3)%availableBonusLedges.length]:null;
+const bonusTokens=chosen?[{x:(chosen[0]+chosen[1])/2,y:chosen[2]-92,id:43,kind:healingBonus&&lateLedges.length?'heal':'gem',taken:false,hidden:true,ledgeY:chosen[2]}]:[];
+return {rider,stage,difficulty,sounds:[],projectiles:[],heals,phase:'playing',clock:0,p:{x:80,y:300,vx:0,vy:0,face:1,hp:100,coins:0,energy:ENERGY_CHARGE,ground:true,inv:0,cool:0,fx:0,score:0,checkpoint:80},ground,platforms,tokens,bonusTokens,enemies:[340,660,820,1110,1390,1650,1840,2150,2380,2830,3470,3600,3900,4310,4470,4830,4975,5290,5430,5700,5850].map((raw,i)=>regularEnemy(stage,raw,i,safeX,difficulty,m,regularM)).concat({x:6090,start:6090,y:300,hp:Math.ceil(12*m),maxHp:Math.ceil(12*m),v:45*m,dir:-1,boss:true,hit:0,id:99,name:stage.boss,shot:2.1,bossPattern:stageNumber%5}),bossDead:false}}
 export function collect(g,id){const t=[...g.tokens,...(g.bonusTokens||[])].find(t=>t.id===id);if(!t||t.taken||t.kind==='heal'&&g.p.hp>=100)return false;t.taken=true;g.sounds.push('pickup');if(t.kind==='heal'){g.p.hp=Math.min(100,g.p.hp+30);return true;}g.p.coins++;g.p.energy=Math.min(ENERGY_MAX,g.p.energy+9);g.p.score+=30;return true}
 export function damage(g,n){const p=g.p;if(p.inv>0||g.phase!=='playing')return false;p.hp=Math.max(0,p.hp-n);g.sounds.push('hurt');p.inv=1.0;if(!p.hp){g.phase='lost';g.restartIn=3};return true}
 // Shared finite forward attack envelope. No hits behind or across the screen.
@@ -166,7 +209,7 @@ if(p.y>450){if(damage(g,25)&&g.phase==='playing'){p.x=p.checkpoint;p.y=FLOOR;p.v
 for(const t of g.tokens)if(!t.taken&&Math.abs(t.x-p.x)<30&&Math.abs(t.y-(p.y-24))<33)collect(g,t.id);
 for(const t of g.bonusTokens||[])if(!t.taken&&p.y<t.ledgeY-20&&Math.abs(t.x-p.x)<30&&Math.abs(t.y-(p.y-24))<33)collect(g,t.id);
 for(let e of g.enemies){e.hit=Math.max(0,e.hit-dt);if(e.hp<=0)continue;let lim=e.boss?135:45;const support=g.ground.find(([a,b])=>e.start>=a&&e.start<=b);const inset=e.boss?52:36;const left=Math.max(e.start-lim,support?support[0]+inset:e.start-lim),right=Math.min(e.start+lim,support?support[1]-inset:e.start+lim);if(left<=right){const next=e.x+e.v*e.dir*dt;if(next>=right){e.x=right;e.dir=-1;}else if(next<=left){e.x=left;e.dir=1;}else e.x=next;}else if(support){e.x=(support[0]+support[1])/2;}if(Math.abs(e.x-p.x)<(e.boss?43:24)&&Math.abs(e.y-p.y)<43){if(p.vy>80&&!e.boss&&p.y<e.y-12){e.hp=Math.max(0,e.hp-1);g.sounds.push('hit');p.vy=-270;p.score+=e.hp?0:100;}else damage(g,e.boss?(g.difficulty==='easy'?6:g.difficulty==='hard'?25:Math.round(9+8*(g.stage.id-1)/19)):e.contactDamage);}}
-for(const h of g.heals)if(!h.taken&&p.hp<100&&Math.abs(h.x-p.x)<28&&Math.abs(p.y-FLOOR)<35){h.taken=true;g.sounds.push('pickup');p.hp=Math.min(100,p.hp+30);}
+for(const h of g.heals)if(!h.taken&&p.hp<100&&Math.abs(h.x-p.x)<28&&Math.abs(h.y-(p.y-24))<33){h.taken=true;g.sounds.push('pickup');p.hp=Math.min(100,p.hp+30);}
 const boss=g.enemies.at(-1);if(boss.hp>0&&Math.abs(boss.x-p.x)<430){boss.shot-=dt;if(boss.shot<=0){boss.shot=Math.max(1.15,2.8-g.stage.id*.065)+(g.difficulty==='easy'?.2:0);let side=Math.sign(p.x-boss.x)||-1,kind=boss.bossPattern;
  const add=(offset,velocity=180,vy=0,gravity=0,type='orb')=>g.projectiles.push({x:boss.x,y:boss.y-offset,vx:side*velocity,vy,gravity,type,life:2.5});
  if(kind===0){add(38,170,0,0,'shadow');if(g.difficulty!=='easy')add(18,125,0,0,'shadow');}
