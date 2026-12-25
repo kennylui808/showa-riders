@@ -47,8 +47,34 @@ export const MONSTERS=monsters.map(([id,name,series,n,tier])=>({id,name,series,t
 // One named stronger creature carries across each two-stage block.
 // All other catalog entries remain available for a future expansion.
 const activeMonsters=['scorpion','sarracenian','tvfly','drillmole','neptune','crocodile','mushroom','mechagorilla','stagbeetle','gungadin'];
+// Campaign geography is independent from boss order and the saved numeric stage IDs.
+// Existing backgrounds are reused by asset name; four new locations replace duplicate prefectures.
+const existing=(prefecture,i,zh)=>({prefecture,en:rows[i-1][0],zh,theme:rows[i-1][5],sky:rows[i-1][6],horizon:rows[i-1][7],brick:rows[i-1][8],background:'bg'+i+'.jpg'});
+const newLocation=(prefecture,en,zh,theme,sky,horizon,brick,background)=>({prefecture,en,zh,theme,sky,horizon,brick,background});
+const locations=[
+ existing('北海道',17,'北海道雪原'),
+ existing('栃木',18,'栃木・日光神社'),
+ newLocation('長野','Nagano Alps','長野・日本阿爾卑斯山','mountain','#75b8e8','#f0f7ff','#778a97','bg-nagano.jpg'),
+ newLocation('千葉','Narita Airport','千葉・成田空港','airport','#559be5','#c4e7ff','#657b97','bg-chiba.jpg'),
+ existing('神奈川',2,'神奈川・橫濱港'),
+ existing('山梨',10,'山梨・富士山'),
+ existing('靜岡',14,'靜岡・伊豆海岸'),
+ existing('愛知',15,'愛知・名古屋'),
+ existing('滋賀',6,'滋賀・琵琶湖'),
+ existing('京都',5,'京都寺町'),
+ existing('奈良',7,'奈良森林'),
+ existing('大阪',8,'大阪城'),
+ existing('兵庫',9,'兵庫・神戶港'),
+ existing('廣島',16,'廣島工廠'),
+ newLocation('福岡','Fukuoka Nakasu','福岡・中洲河畔','city','#233b77','#eda674','#766078','bg-fukuoka.jpg'),
+ newLocation('長崎','Nagasaki Harbor','長崎港','harbor','#344f82','#eda378','#7c7182','bg-nagasaki.jpg'),
+ existing('熊本',19,'熊本・阿蘇山'),
+ existing('鹿兒島',12,'鹿兒島・櫻島'),
+ existing('沖繩',13,'沖繩遺跡'),
+ existing('東京',20,'東京最終決戰')
+];
 export const STAGES=rows.map((r,i)=>{
 const soldier='soldier-'+(r[4]==='delza'?'black':r[4])+'.png';
 const regularSprites=['monster-'+activeMonsters[Math.floor(i/2)]+'.png',soldier];
-return {id:i+1,en:r[0],zh:r[1],boss:r[2],bossZh:r[3],group:r[4],theme:r[5],sky:r[6],horizon:r[7],brick:r[8],bossSprite:'boss'+(i+1)+'.png',regularSprites};
+return {id:i+1,...locations[i],boss:r[2],bossZh:r[3],group:r[4],bossSprite:'boss'+(i+1)+'.png',regularSprites};
 })
