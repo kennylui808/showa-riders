@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.5.15';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.5.16';
 // The new campaign uses fresh progress keys, leaving legacy saves untouched.
 const CAMPAIGN_KEYS=new Set(['cleared','stage','rider','riderUnlocksV2','riderUnlocksV3']);
 export function campaignStorageKey(key){return 'showa7-'+(CAMPAIGN_KEYS.has(key)?'campaignV2-':'')+key;}
@@ -92,6 +92,7 @@ function healingLocations(difficulty,stage){
 }
 export function makeGame(id,difficulty='normal',stageNumber=1){const rider=RIDERS.find(r=>r.id===id);if(!rider)throw Error('Unknown Rider');if(!['easy','normal','hard'].includes(difficulty))throw Error('Unknown difficulty');const stage=STAGES[stageNumber-1];if(!stage)throw Error('Unknown stage');const m=difficulty==='normal'?.9+(stageNumber-1)*.036:(difficulty==='easy'?.8:1.3)*(1+(stageNumber-1)*.032);
 const firstGround=stageGround.map((a,i)=>i===0?[a[0],a[1]+stageNumber-1]:i===stageGround.length-1?[a[0],a[1]]:[a[0]+((stageNumber*i)%17)-8,a[1]+((stageNumber*(i+2))%21)-10]);const secondGround=[[3265,3680],[3745,4140],[4200,4620],[4685,5055],[5115,5540],[5605,6400]].map((a,i)=>[a[0]+(i?stageNumber%7:0),a[1]-(i===5?0:(stageNumber+i)%11)]);let ground=firstGround.concat(secondGround);if(stageNumber>5){const count=11,gaps=Array.from({length:count},(_,i)=>52+(stageNumber*17+i*13)%25),weights=Array.from({length:count},(_,i)=>330+(stageNumber*71+i*97)%160),total=5700-gaps.reduce((a,b)=>a+b,0),sum=weights.reduce((a,b)=>a+b,0);let at=0;ground=[];for(let i=0;i<count;i++){let width=i===count-1?5700-at-gaps[i]:Math.floor(total*weights[i]/sum);ground.push([at,at+width]);at+=width+gaps[i];}ground.push([5700,WORLD]);}
+const bossHp=Math.ceil(12*m)+(difficulty==='easy'?0:1+Math.floor((stageNumber-1)*.55));
 const regularM=difficulty==='easy'?Math.min(1,.8+(stageNumber-1)*.01):m;
 let platforms=plats.concat([[3380,3500,205],[3620,3735,230],[3890,4010,180],[4290,4430,212],[4510,4620,238],[4790,4915,190],[5210,5350,220],[5465,5550,199],[5670,5800,217]]).map((a,i)=>[a[0]+(stageNumber-1)%13,a[1]+(stageNumber-1)%13,a[2]+((stageNumber+i)%7)*4-12]);
 if(stageNumber>5){platforms=[];for(let i=0;i<ground.length-1;i++){let [a,b]=ground[i],n=stageNumber+i,w=94+(n*9)%40,x=a+Math.round((b-a)*(.23+(n%4)*.08));platforms.push([x,x+w,194+(n%5)*13]);if(n%2===0&&b-x>w+128)platforms.push([b-125,b-20,228]);}}
@@ -182,7 +183,7 @@ const lateLedges=highLedges.filter(([a,b])=>(a+b)/2>=2200);
 const availableBonusLedges=healingBonus&&lateLedges.length?lateLedges:highLedges;
 const chosen=availableBonusLedges.length?availableBonusLedges[(stageNumber*3)%availableBonusLedges.length]:null;
 const bonusTokens=chosen?[{x:(chosen[0]+chosen[1])/2,y:chosen[2]-92,id:43,kind:healingBonus&&lateLedges.length?'heal':'gem',taken:false,hidden:true,ledgeY:chosen[2]}]:[];
-return {rider,stage,difficulty,sounds:[],projectiles:[],heals,phase:'playing',clock:0,p:{x:80,y:300,vx:0,vy:0,face:1,hp:100,coins:0,energy:ENERGY_CHARGE,ground:true,inv:0,cool:0,fx:0,score:0,checkpoint:80},ground,platforms,tokens,bonusTokens,enemies:[830,480,1030,1210,1390,1650,1840,2150,2380,2830,3470,3600,3900,4310,4470,4830,4975,5290,5430,5700,5850].map((raw,i)=>regularEnemy(stage,raw,i,safeX,difficulty,m,regularM)).concat({x:6090,start:6090,y:300,hp:Math.ceil(12*m),maxHp:Math.ceil(12*m),v:45*m,dir:-1,boss:true,hit:0,id:99,name:stage.boss,shot:2.1,bossPattern:stageNumber%5}),bossDead:false}}
+return {rider,stage,difficulty,sounds:[],projectiles:[],heals,phase:'playing',clock:0,p:{x:80,y:300,vx:0,vy:0,face:1,hp:100,coins:0,energy:ENERGY_CHARGE,ground:true,inv:0,cool:0,fx:0,score:0,checkpoint:80},ground,platforms,tokens,bonusTokens,enemies:[830,480,1030,1210,1390,1650,1840,2150,2380,2830,3470,3600,3900,4310,4470,4830,4975,5290,5430,5700,5850].map((raw,i)=>regularEnemy(stage,raw,i,safeX,difficulty,m,regularM)).concat({x:6090,start:6090,y:300,hp:bossHp,maxHp:bossHp,v:45*m,dir:-1,boss:true,hit:0,id:99,name:stage.boss,shot:2.1,bossPattern:stageNumber%5}),bossDead:false}}
 export function collect(g,id){const t=[...g.tokens,...(g.bonusTokens||[])].find(t=>t.id===id);if(!t||t.taken||t.kind==='heal'&&g.p.hp>=100)return false;t.taken=true;g.sounds.push('pickup');if(t.kind==='heal'){g.p.hp=Math.min(100,g.p.hp+30);return true;}g.p.coins++;g.p.energy=Math.min(ENERGY_MAX,g.p.energy+5);g.p.score+=30;return true}
 export function damage(g,n){const p=g.p;if(p.inv>0||g.phase!=='playing')return false;p.hp=Math.max(0,p.hp-n);g.sounds.push('hurt');p.inv=1.0;if(!p.hp){g.phase='lost';g.restartIn=3};return true}
 // Shared finite forward attack envelope. No hits behind or across the screen.
@@ -226,19 +227,19 @@ for(const h of g.heals)if(!h.taken&&p.hp<100&&Math.abs(h.x-p.x)<28&&Math.abs(h.y
 // Every ordinary creature can fire; one regular projectile at a time.
 for(const e of g.enemies){if(e.hp<=0||!e.ranged||g.clock<3)continue;
  const distance=Math.abs(e.x-p.x);
- if(distance<95||distance>310||Math.abs(e.y-p.y)>95){e.shot=Math.max(e.shot,.65);continue;}
+ if(distance<70||distance>350||Math.abs(e.y-p.y)>170){e.shot=Math.max(e.shot,.65);continue;}
  e.shot-=dt;
  if(e.shot<=.42){e.aimDir=Math.sign(p.x-e.x)||e.dir;e.aimTime=.12;}
  if(e.shot<=0){
   if(g.projectiles.some(b=>b.source==='monster')){e.shot=.32;continue;}
-  const side=Math.sign(p.x-e.x)||-1;e.aimDir=side;e.aimTime=.28;
-  g.projectiles.push({x:e.x,y:e.y-28,vx:side*(130+g.stage.id*2),vy:0,gravity:0,type:'monster',source:'monster',damage:g.difficulty==='normal'?10:g.difficulty==='easy'?4:Math.round(5+g.stage.id*.12),life:2.65});
-  e.shot=4.6-g.stage.id*.065;
+  const side=Math.sign(p.x-e.x)||-1;e.aimDir=side;e.aimTime=.55;
+  g.projectiles.push({x:e.x+side*22,y:e.y-35,vx:side*(130+g.stage.id*2),vy:0,gravity:0,type:'monster',source:'monster',damage:g.difficulty==='normal'?10:g.difficulty==='easy'?4:Math.round(5+g.stage.id*.12),life:2.65});
+  e.shot=4.1-g.stage.id*.09;
  }
 }
-const boss=g.enemies.at(-1);if(boss.hp>0&&Math.abs(boss.x-p.x)<430){boss.shot-=dt;if(boss.shot<=.42){boss.aimDir=Math.sign(p.x-boss.x)||boss.dir;boss.aimTime=.12;}if(boss.shot<=0){boss.shot=Math.max(1.15,2.8-g.stage.id*.065)+(g.difficulty==='easy'?.2:0);let side=Math.sign(p.x-boss.x)||-1,kind=boss.bossPattern;boss.aimDir=side;boss.aimTime=.28;
+const boss=g.enemies.at(-1);if(boss.hp>0&&Math.abs(boss.x-p.x)<430){boss.shot-=dt;if(boss.shot<=.42){boss.aimDir=Math.sign(p.x-boss.x)||boss.dir;boss.aimTime=.12;}if(boss.shot<=0){boss.shot=Math.max(1.15,2.8-g.stage.id*.065)+(g.difficulty==='easy'?.2:0);let side=Math.sign(p.x-boss.x)||-1,kind=boss.bossPattern;boss.aimDir=side;boss.aimTime=.55;
  boss.bossShots=(boss.bossShots||0)+1;boss.bossPattern=(kind+(boss.bossShots%2?2:1))%5;
- const add=(offset,velocity=180,vy=0,gravity=0,type='orb')=>g.projectiles.push({x:boss.x,y:boss.y-offset,vx:side*velocity,vy,gravity,type,life:2.5});
+ const add=(offset,velocity=180,vy=0,gravity=0,type='orb')=>g.projectiles.push({x:boss.x+side*28,y:boss.y-offset,vx:side*velocity,vy,gravity,type,life:2.5});
  if(kind===0){add(38,170,0,0,'shadow');if(g.difficulty!=='easy')add(18,125,0,0,'shadow');}
  else if(kind===1)add(18,200,0,0,'energy');
  else if(kind===2)add(34,155,0,0,'wing');
