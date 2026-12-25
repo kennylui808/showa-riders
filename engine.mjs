@@ -1,4 +1,7 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.5.10';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.5.11';
+// The new campaign uses fresh progress keys, leaving legacy saves untouched.
+const CAMPAIGN_KEYS=new Set(['cleared','stage','rider','riderUnlocksV2','riderUnlocksV3']);
+export function campaignStorageKey(key){return 'showa7-'+(CAMPAIGN_KEYS.has(key)?'campaignV2-':'')+key;}
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:220,jump:570,power:2,range:80,special:8,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:220,jump:570,power:2,range:80,special:8,color:'#ff5954'},
@@ -69,20 +72,21 @@ function regularEnemy(stage,raw,i,safeX,difficulty,m,regularM){
   const stats=enemyTiers[tier];
   const hp=Math.ceil(stats.hp*regularM);
   const contactDamage=Math.max(1,Math.round((difficulty==='easy'?4:difficulty==='hard'?14:6+3.5*(stage.id-1)/19)*stats.damage*(1+(stage.id-1)*.006)));
-  return {x:safeX(raw),start:safeX(raw),y:300,hp,maxHp:hp,v:36*m*stats.pace,dir:i%2?-1:1,boss:false,hit:0,id:i,sprite,tier,contactDamage};
+  const ranged=tier!=='soldier'&&(Math.floor(i/2)+stage.id)% (stage.id<=5?4:stage.id<=12?3:2)===0;
+  return {x:safeX(raw),start:safeX(raw),y:300,hp,maxHp:hp,v:36*m*stats.pace,dir:i%2?-1:1,boss:false,hit:0,id:i,sprite,tier,contactDamage,...(ranged?{ranged:true,shot:1.8+(i%3)*.3}: {})};
 }
 // The same 30 HP per pickup, with gently fewer pickups after each five stages.
 function healingLocations(difficulty,stage){
  const block=Math.floor((stage-1)/5);
  // Hand-space campaign pickups away from enemy patrol centers.
  if(difficulty==='normal')return [
-  [1320,1770,2310,2900,3370,3830,4380,4900,5900],
-  [1720,2300,2900,3380,4060,4700,5360,5900],
-  [1770,2450,3120,3780,4400,5160,5900],
-  [1320,2230,3130,4030,4910,5900]
+  [1320,2310,2900,3830,4380,4900,5900],
+  [1720,2900,3380,4060,5360,5900],
+  [1770,3120,4400,5160,5900],
+  [1320,3130,4910,5900]
  ][block];
  const slots=difficulty==='easy'?[430,870,1280,1760,2200,2700,3070,3500,3980,4450,4900,5400,5790,5960]:[1010,2045,2800,3330,4255,4890,5680,5900];
- const count=slots.length-block;
+ const count=slots.length-block-(difficulty==='hard'?2:0);
  return Array.from({length:count},(_,i)=>slots[Math.round(i*(slots.length-1)/(count-1))]);
 }
 export function makeGame(id,difficulty='normal',stageNumber=1){const rider=RIDERS.find(r=>r.id===id);if(!rider)throw Error('Unknown Rider');if(!['easy','normal','hard'].includes(difficulty))throw Error('Unknown difficulty');const stage=STAGES[stageNumber-1];if(!stage)throw Error('Unknown stage');const m=difficulty==='normal'?.9+(stageNumber-1)*.036:(difficulty==='easy'?.8:1.3)*(1+(stageNumber-1)*.032);
@@ -143,7 +147,7 @@ for(const surface of platforms.slice().sort((a,b)=>a[0]-b[0]||b[2]-a[2])){
 const heals=healingLocations(difficulty,stageNumber).map(x=>({x:safeX(x),y:FLOOR-PICKUP_RISE,taken:false}));
 if(difficulty==='normal'){
   // Swap a single ledge gem with a middle-section refill; never add an extra pickup.
-  const candidates=tokenSurfaces.filter(([a,b,y])=>a>=2200&&b<=5300&&tokens.filter(t=>t.y===y-PICKUP_RISE&&t.x>a&&t.x<b).length===1);
+  const candidates=tokenSurfaces.filter(([a,b,y])=>y===FLOOR-DIRECT_RISE&&a>=2200&&b<=5300&&tokens.filter(t=>t.y===y-PICKUP_RISE&&t.x>a&&t.x<b).length===1);
   let best=null;
   for(const [index,h] of heals.entries()){
     if(index===0||index===heals.length-1||h.x<2200)continue;
@@ -162,6 +166,13 @@ for(const t of tokens.filter(t=>t.y===FLOOR-PICKUP_RISE).sort((a,b)=>a.x-b.x)){
  }
  occupied.push(t.x);
 }
+// Slightly fewer ordinary gems; remove only closely spaced ground prizes.
+for(let count=0;count<5;count++){
+ const ordered=[...tokens,...heals].slice().sort((a,b)=>a.x-b.x);
+ const groundGems=tokens.filter(t=>t.y===FLOOR-PICKUP_RISE);
+ const redundant=groundGems.map(t=>{let i=ordered.indexOf(t);return {t,score:Math.min(t.x-(ordered[i-1]?.x??0),(ordered[i+1]?.x??WORLD)-t.x)};}).sort((a,b)=>a.score-b.score)[0];
+ if(redundant)tokens.splice(tokens.indexOf(redundant.t),1);
+}
 // One optional hidden reward on a rewarding second ledge, never a third platform.
 const highLedges=tokenSurfaces.filter(([a,b,y])=>y===FLOOR-2*DIRECT_RISE);
 const healingBonus=stageNumber%3===0;
@@ -170,7 +181,7 @@ const availableBonusLedges=healingBonus&&lateLedges.length?lateLedges:highLedges
 const chosen=availableBonusLedges.length?availableBonusLedges[(stageNumber*3)%availableBonusLedges.length]:null;
 const bonusTokens=chosen?[{x:(chosen[0]+chosen[1])/2,y:chosen[2]-92,id:43,kind:healingBonus&&lateLedges.length?'heal':'gem',taken:false,hidden:true,ledgeY:chosen[2]}]:[];
 return {rider,stage,difficulty,sounds:[],projectiles:[],heals,phase:'playing',clock:0,p:{x:80,y:300,vx:0,vy:0,face:1,hp:100,coins:0,energy:ENERGY_CHARGE,ground:true,inv:0,cool:0,fx:0,score:0,checkpoint:80},ground,platforms,tokens,bonusTokens,enemies:[340,660,820,1110,1390,1650,1840,2150,2380,2830,3470,3600,3900,4310,4470,4830,4975,5290,5430,5700,5850].map((raw,i)=>regularEnemy(stage,raw,i,safeX,difficulty,m,regularM)).concat({x:6090,start:6090,y:300,hp:Math.ceil(12*m),maxHp:Math.ceil(12*m),v:45*m,dir:-1,boss:true,hit:0,id:99,name:stage.boss,shot:2.1,bossPattern:stageNumber%5}),bossDead:false}}
-export function collect(g,id){const t=[...g.tokens,...(g.bonusTokens||[])].find(t=>t.id===id);if(!t||t.taken||t.kind==='heal'&&g.p.hp>=100)return false;t.taken=true;g.sounds.push('pickup');if(t.kind==='heal'){g.p.hp=Math.min(100,g.p.hp+30);return true;}g.p.coins++;g.p.energy=Math.min(ENERGY_MAX,g.p.energy+9);g.p.score+=30;return true}
+export function collect(g,id){const t=[...g.tokens,...(g.bonusTokens||[])].find(t=>t.id===id);if(!t||t.taken||t.kind==='heal'&&g.p.hp>=100)return false;t.taken=true;g.sounds.push('pickup');if(t.kind==='heal'){g.p.hp=Math.min(100,g.p.hp+30);return true;}g.p.coins++;g.p.energy=Math.min(ENERGY_MAX,g.p.energy+5);g.p.score+=30;return true}
 export function damage(g,n){const p=g.p;if(p.inv>0||g.phase!=='playing')return false;p.hp=Math.max(0,p.hp-n);g.sounds.push('hurt');p.inv=1.0;if(!p.hp){g.phase='lost';g.restartIn=3};return true}
 // Shared finite forward attack envelope. No hits behind or across the screen.
 export const ENERGY_CHARGE=50,ENERGY_MAX=100;
@@ -178,7 +189,7 @@ export const SPECIAL_REACH=205+Math.round(RIDERS[0].range/3),SPECIAL_VERTICAL=90
 function resolveAttack(g,special,normalPose,hitIds,specialDamage=g.rider.special){const p=g.p,r=g.rider;const punch=!special&&normalPose!=='kick';const reach=special?SPECIAL_REACH:r.range;
  for(const e of g.enemies){if(e.hp<=0||hitIds.has(e.id)||Math.abs(e.y-p.y)>(special?SPECIAL_VERTICAL:punch?75:65))continue;
  const dx=(e.x-p.x)*p.face,padding=punch?(e.boss?22:14):0;
- if(dx>=(special?0:-20-padding)&&dx<=reach+padding){hitIds.add(e.id);e.hp=Math.max(0,e.hp-(special?specialDamage:r.power));e.hit=.22;g.sounds.push('hit');if(!e.hp){p.score+=e.boss?1000:100;p.energy=Math.min(ENERGY_MAX,p.energy+10);if(e.boss){g.bossDead=true;g.sounds.push('boss')}}}}
+ if(dx>=(special?0:-20-padding)&&dx<=reach+padding){if(punch&&hitIds.size===0)p.energy=Math.min(ENERGY_MAX,p.energy+10);hitIds.add(e.id);e.hp=Math.max(0,e.hp-(special?specialDamage:r.power));e.hit=.22;g.sounds.push('hit');if(!e.hp){p.score+=e.boss?1000:100;if(e.boss){g.bossDead=true;g.sounds.push('boss')}}}}
 }
 export function queuePunch(g){if(g?.phase==='playing')g.p.punchBuffer=.36;}
 export const FINISHERS={r1:{duration:.78,impact:.42},r2:{duration:1.02,impact:.56},v3:{duration:.96,impact:.32,secondImpact:.66},riderman:{duration:.84,impact:.44},x:{duration:.94,impact:.50},amazon:{duration:.7,impact:.34},stronger:{duration:.94,impact:.55},black:{duration:.84,impact:.42},shadowmoon:{duration:.86,impact:.46},blackrx:{duration:.86,impact:.46}};
@@ -210,7 +221,20 @@ for(const t of g.tokens)if(!t.taken&&Math.abs(t.x-p.x)<30&&Math.abs(t.y-(p.y-24)
 for(const t of g.bonusTokens||[])if(!t.taken&&p.y<t.ledgeY-20&&Math.abs(t.x-p.x)<30&&Math.abs(t.y-(p.y-24))<33)collect(g,t.id);
 for(let e of g.enemies){e.hit=Math.max(0,e.hit-dt);if(e.hp<=0)continue;let lim=e.boss?135:45;const support=g.ground.find(([a,b])=>e.start>=a&&e.start<=b);const inset=e.boss?52:36;const left=Math.max(e.start-lim,support?support[0]+inset:e.start-lim),right=Math.min(e.start+lim,support?support[1]-inset:e.start+lim);if(left<=right){const next=e.x+e.v*e.dir*dt;if(next>=right){e.x=right;e.dir=-1;}else if(next<=left){e.x=left;e.dir=1;}else e.x=next;}else if(support){e.x=(support[0]+support[1])/2;}if(Math.abs(e.x-p.x)<(e.boss?43:24)&&Math.abs(e.y-p.y)<43){if(p.vy>80&&!e.boss&&p.y<e.y-12){e.hp=Math.max(0,e.hp-1);g.sounds.push('hit');p.vy=-270;p.score+=e.hp?0:100;}else damage(g,e.boss?(g.difficulty==='easy'?6:g.difficulty==='hard'?25:Math.round(9+8*(g.stage.id-1)/19)):e.contactDamage);}}
 for(const h of g.heals)if(!h.taken&&p.hp<100&&Math.abs(h.x-p.x)<28&&Math.abs(h.y-(p.y-24))<33){h.taken=true;g.sounds.push('pickup');p.hp=Math.min(100,p.hp+30);}
+// Only selected ordinary monsters fire; one regular projectile at a time.
+for(const e of g.enemies){if(e.hp<=0||!e.ranged)continue;
+ const distance=Math.abs(e.x-p.x);
+ if(distance<95||distance>310||Math.abs(e.y-p.y)>95){e.shot=Math.max(e.shot,.65);continue;}
+ e.shot-=dt;
+ if(e.shot<=0){
+  if(g.projectiles.some(b=>b.source==='monster')){e.shot=.32;continue;}
+  const side=Math.sign(p.x-e.x)||-1;
+  g.projectiles.push({x:e.x,y:e.y-28,vx:side*(130+g.stage.id*2),vy:0,gravity:0,type:'monster',source:'monster',damage:g.difficulty==='easy'?4:Math.round(5+g.stage.id*.12),life:2.65});
+  e.shot=4.6-g.stage.id*.065;
+ }
+}
 const boss=g.enemies.at(-1);if(boss.hp>0&&Math.abs(boss.x-p.x)<430){boss.shot-=dt;if(boss.shot<=0){boss.shot=Math.max(1.15,2.8-g.stage.id*.065)+(g.difficulty==='easy'?.2:0);let side=Math.sign(p.x-boss.x)||-1,kind=boss.bossPattern;
+ boss.bossShots=(boss.bossShots||0)+1;boss.bossPattern=(kind+(boss.bossShots%2?2:1))%5;
  const add=(offset,velocity=180,vy=0,gravity=0,type='orb')=>g.projectiles.push({x:boss.x,y:boss.y-offset,vx:side*velocity,vy,gravity,type,life:2.5});
  if(kind===0){add(38,170,0,0,'shadow');if(g.difficulty!=='easy')add(18,125,0,0,'shadow');}
  else if(kind===1)add(18,200,0,0,'energy');
@@ -218,7 +242,7 @@ const boss=g.enemies.at(-1);if(boss.hp>0&&Math.abs(boss.x-p.x)<430){boss.shot-=d
  else if(kind===3)add(34,160,-20,25,'arc');
  else {add(30,195,0,0,'energy');if(g.difficulty==='hard')add(70,160,0,0,'wing');}
 }}
-for(const b of g.projectiles){b.life-=dt;b.x+=b.vx*dt;b.vy+=b.gravity*dt;b.y+=b.vy*dt;if(b.y>FLOOR+18)b.life=0;if(Math.abs(b.x-p.x)<18&&Math.abs(b.y-(p.y-25))<22){damage(g,g.difficulty==='easy'?4:g.difficulty==='hard'?15:10);b.life=0}}
+for(const b of g.projectiles){b.life-=dt;b.x+=b.vx*dt;b.vy+=b.gravity*dt;b.y+=b.vy*dt;if(b.y>FLOOR+18)b.life=0;if(Math.abs(b.x-p.x)<18&&Math.abs(b.y-(p.y-25))<22){damage(g,b.damage??(g.difficulty==='easy'?4:g.difficulty==='hard'?15:10));b.life=0}}
 g.projectiles=g.projectiles.filter(b=>b.life>0);
 if(p.punchActive>0&&g.phase==='playing'){resolveAttack(g,false,p.attackPose,p.hitIds);p.punchActive=Math.max(0,p.punchActive-dt);}
 if(p.specialSequence){const seq=p.specialSequence;seq.elapsed=Math.min(seq.duration,seq.elapsed+dt);if(!seq.hit&&seq.elapsed+1e-8>=seq.impact&&g.phase==='playing'){seq.hit=true;resolveAttack(g,true,p.attackPose,p.hitIds,seq.secondImpact?r.special/2:r.special)}if(seq.secondImpact&&!seq.secondHit&&seq.elapsed+1e-8>=seq.secondImpact&&g.phase==='playing'){seq.secondHit=true;resolveAttack(g,true,p.attackPose,new Set(),r.special/2)}if(seq.elapsed+1e-8>=seq.duration){p.specialSequence=null;p.special=false;p.fx=0;}}else if(input.special&&attack(g,true)){}else if(jumped){if(!attack(g,false,'kick')&&!p.special){p.attackPose='kick';p.fx=Math.max(.16,p.fx);}}else if(input.kick||p.punchBuffer>0)attack(g);p.punchBuffer=Math.max(0,(p.punchBuffer||0)-dt);if(g.phase==='playing'&&p.x>=WORLD-75&&p.vx>0&&g.bossDead)g.phase='won';
