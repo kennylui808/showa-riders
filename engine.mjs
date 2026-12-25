@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.4.3';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.4.4';
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:220,jump:475,power:2,range:80,special:8,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:220,jump:475,power:2,range:80,special:8,color:'#ff5954'},
@@ -98,7 +98,7 @@ return {rider,stage,difficulty,sounds:[],projectiles:[],heals:(difficulty==='eas
 export function collect(g,id){const t=g.tokens.find(t=>t.id===id);if(!t||t.taken)return false;t.taken=true;g.sounds.push('pickup');g.p.coins++;g.p.energy=Math.min(100,g.p.energy+9);g.p.score+=30;return true}
 export function damage(g,n){const p=g.p;if(p.inv>0||g.phase!=='playing')return false;p.hp=Math.max(0,p.hp-n);g.sounds.push('hurt');p.inv=1.0;if(!p.hp){g.phase='lost';g.restartIn=3};return true}
 // Shared finite forward attack envelope. No hits behind or across the screen.
-export const SPECIAL_REACH=205,SPECIAL_VERTICAL=90;
+export const SPECIAL_REACH=205+Math.round(RIDERS[0].range/3),SPECIAL_VERTICAL=90;
 function resolveAttack(g,special,normalPose,hitIds,specialDamage=g.rider.special){const p=g.p,r=g.rider;const punch=!special&&normalPose!=='kick';const reach=special?SPECIAL_REACH:r.range;
  for(const e of g.enemies){if(e.hp<=0||hitIds.has(e.id)||Math.abs(e.y-p.y)>(special?SPECIAL_VERTICAL:punch?75:65))continue;
  const dx=(e.x-p.x)*p.face,padding=punch?(e.boss?22:14):0;
