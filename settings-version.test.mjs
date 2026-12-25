@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+test('settings footer only shows version, switches remain functional',()=>{const h=fs.readFileSync('index.html','utf8'),s=fs.readFileSync('game.mjs','utf8');assert.match(h,/<p class="notice" id="audioStatus">v1\.5\.17<\/p>/);assert.match(s,/el\.textContent='v1\.5\.17'/);assert.doesNotMatch(s,/背景音樂播放中|背景音樂已關/);for(const id of ['musicOn','musicOff','fxOn','fxOff'])assert(h.includes('id="'+id+'"'));});

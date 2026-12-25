@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.5.16';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.5.17';
 // The new campaign uses fresh progress keys, leaving legacy saves untouched.
 const CAMPAIGN_KEYS=new Set(['cleared','stage','rider','riderUnlocksV2','riderUnlocksV3']);
 export function campaignStorageKey(key){return 'showa7-'+(CAMPAIGN_KEYS.has(key)?'campaignV2-':'')+key;}
