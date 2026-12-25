@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.5.12';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.5.13';
 // The new campaign uses fresh progress keys, leaving legacy saves untouched.
 const CAMPAIGN_KEYS=new Set(['cleared','stage','rider','riderUnlocksV2','riderUnlocksV3']);
 export function campaignStorageKey(key){return 'showa7-'+(CAMPAIGN_KEYS.has(key)?'campaignV2-':'')+key;}
@@ -72,8 +72,8 @@ function regularEnemy(stage,raw,i,safeX,difficulty,m,regularM){
   const stats=enemyTiers[tier];
   const hp=Math.ceil(stats.hp*regularM);
   const contactDamage=Math.max(1,Math.round((difficulty==='easy'?4:difficulty==='hard'?14:6+3.5*(stage.id-1)/19)*stats.damage*(1+(stage.id-1)*.006)));
-  const ranged=tier!=='soldier'&&(Math.floor(i/2)+stage.id)% (stage.id<=5?4:stage.id<=12?3:2)===0;
-  return {x:safeX(raw),start:safeX(raw),y:300,hp,maxHp:hp,v:36*m*stats.pace,dir:i%2?-1:1,boss:false,hit:0,id:i,sprite,tier,contactDamage,...(ranged?{ranged:true,shot:1.8+(i%3)*.3}: {})};
+  const ranged=tier!=='soldier';
+  return {x:safeX(raw),start:safeX(raw),y:300,hp,maxHp:hp,v:36*m*stats.pace,dir:i%2?-1:1,boss:false,hit:0,id:i,sprite,tier,contactDamage,...(ranged?{ranged:true,shot:.58+(i%3)*.08}: {})};
 }
 // The same 30 HP per pickup, with gently fewer pickups after each five stages.
 function healingLocations(difficulty,stage){
@@ -221,7 +221,7 @@ for(const t of g.tokens)if(!t.taken&&Math.abs(t.x-p.x)<30&&Math.abs(t.y-(p.y-24)
 for(const t of g.bonusTokens||[])if(!t.taken&&p.y<t.ledgeY-20&&Math.abs(t.x-p.x)<30&&Math.abs(t.y-(p.y-24))<33)collect(g,t.id);
 for(let e of g.enemies){e.hit=Math.max(0,e.hit-dt);if(e.hp<=0)continue;let lim=e.boss?135:45;const support=g.ground.find(([a,b])=>e.start>=a&&e.start<=b);const inset=e.boss?52:36;const left=Math.max(e.start-lim,support?support[0]+inset:e.start-lim),right=Math.min(e.start+lim,support?support[1]-inset:e.start+lim);if(left<=right){const next=e.x+e.v*e.dir*dt;if(next>=right){e.x=right;e.dir=-1;}else if(next<=left){e.x=left;e.dir=1;}else e.x=next;}else if(support){e.x=(support[0]+support[1])/2;}if(Math.abs(e.x-p.x)<(e.boss?43:24)&&Math.abs(e.y-p.y)<43){if(p.vy>80&&!e.boss&&p.y<e.y-12){e.hp=Math.max(0,e.hp-1);g.sounds.push('hit');p.vy=-270;p.score+=e.hp?0:100;}else damage(g,e.boss?(g.difficulty==='easy'?6:g.difficulty==='hard'?25:Math.round(9+8*(g.stage.id-1)/19)):e.contactDamage);}}
 for(const h of g.heals)if(!h.taken&&p.hp<100&&Math.abs(h.x-p.x)<28&&Math.abs(h.y-(p.y-24))<33){h.taken=true;g.sounds.push('pickup');p.hp=Math.min(100,p.hp+30);}
-// Only selected ordinary monsters fire; one regular projectile at a time.
+// Every ordinary creature can fire; one regular projectile at a time.
 for(const e of g.enemies){if(e.hp<=0||!e.ranged)continue;
  const distance=Math.abs(e.x-p.x);
  if(distance<95||distance>310||Math.abs(e.y-p.y)>95){e.shot=Math.max(e.shot,.65);continue;}
