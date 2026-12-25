@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.5.14';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.5.15';
 // The new campaign uses fresh progress keys, leaving legacy saves untouched.
 const CAMPAIGN_KEYS=new Set(['cleared','stage','rider','riderUnlocksV2','riderUnlocksV3']);
 export function campaignStorageKey(key){return 'showa7-'+(CAMPAIGN_KEYS.has(key)?'campaignV2-':'')+key;}
@@ -71,7 +71,7 @@ function regularEnemy(stage,raw,i,safeX,difficulty,m,regularM){
   const tier=monsterBySprite.has(sprite)?stage.monsterTier:'soldier';
   const stats=enemyTiers[tier];
   const hp=Math.ceil(stats.hp*regularM);
-  const contactDamage=Math.max(1,Math.round((difficulty==='easy'?4:difficulty==='hard'?14:6+3.5*(stage.id-1)/19)*stats.damage*(1+(stage.id-1)*.006)));
+  const contactDamage=difficulty==='normal'?(tier==='soldier'?10:20):Math.max(1,Math.round((difficulty==='easy'?4:14)*stats.damage*(1+(stage.id-1)*.006)));
   const ranged=tier!=='soldier';
   return {x:safeX(raw),start:safeX(raw),y:300,hp,maxHp:hp,v:36*m*stats.pace,dir:i%2?-1:1,boss:false,hit:0,id:i,sprite,tier,contactDamage,...(ranged?{ranged:true,shot:.58+(i%3)*.08}: {})};
 }
@@ -182,7 +182,7 @@ const lateLedges=highLedges.filter(([a,b])=>(a+b)/2>=2200);
 const availableBonusLedges=healingBonus&&lateLedges.length?lateLedges:highLedges;
 const chosen=availableBonusLedges.length?availableBonusLedges[(stageNumber*3)%availableBonusLedges.length]:null;
 const bonusTokens=chosen?[{x:(chosen[0]+chosen[1])/2,y:chosen[2]-92,id:43,kind:healingBonus&&lateLedges.length?'heal':'gem',taken:false,hidden:true,ledgeY:chosen[2]}]:[];
-return {rider,stage,difficulty,sounds:[],projectiles:[],heals,phase:'playing',clock:0,p:{x:80,y:300,vx:0,vy:0,face:1,hp:100,coins:0,energy:ENERGY_CHARGE,ground:true,inv:0,cool:0,fx:0,score:0,checkpoint:80},ground,platforms,tokens,bonusTokens,enemies:[340,660,820,1110,1390,1650,1840,2150,2380,2830,3470,3600,3900,4310,4470,4830,4975,5290,5430,5700,5850].map((raw,i)=>regularEnemy(stage,raw,i,safeX,difficulty,m,regularM)).concat({x:6090,start:6090,y:300,hp:Math.ceil(12*m),maxHp:Math.ceil(12*m),v:45*m,dir:-1,boss:true,hit:0,id:99,name:stage.boss,shot:2.1,bossPattern:stageNumber%5}),bossDead:false}}
+return {rider,stage,difficulty,sounds:[],projectiles:[],heals,phase:'playing',clock:0,p:{x:80,y:300,vx:0,vy:0,face:1,hp:100,coins:0,energy:ENERGY_CHARGE,ground:true,inv:0,cool:0,fx:0,score:0,checkpoint:80},ground,platforms,tokens,bonusTokens,enemies:[830,480,1030,1210,1390,1650,1840,2150,2380,2830,3470,3600,3900,4310,4470,4830,4975,5290,5430,5700,5850].map((raw,i)=>regularEnemy(stage,raw,i,safeX,difficulty,m,regularM)).concat({x:6090,start:6090,y:300,hp:Math.ceil(12*m),maxHp:Math.ceil(12*m),v:45*m,dir:-1,boss:true,hit:0,id:99,name:stage.boss,shot:2.1,bossPattern:stageNumber%5}),bossDead:false}}
 export function collect(g,id){const t=[...g.tokens,...(g.bonusTokens||[])].find(t=>t.id===id);if(!t||t.taken||t.kind==='heal'&&g.p.hp>=100)return false;t.taken=true;g.sounds.push('pickup');if(t.kind==='heal'){g.p.hp=Math.min(100,g.p.hp+30);return true;}g.p.coins++;g.p.energy=Math.min(ENERGY_MAX,g.p.energy+5);g.p.score+=30;return true}
 export function damage(g,n){const p=g.p;if(p.inv>0||g.phase!=='playing')return false;p.hp=Math.max(0,p.hp-n);g.sounds.push('hurt');p.inv=1.0;if(!p.hp){g.phase='lost';g.restartIn=3};return true}
 // Shared finite forward attack envelope. No hits behind or across the screen.
@@ -221,21 +221,22 @@ const surfaces=g.ground.map(a=>[...a,FLOOR]).concat(g.platforms).sort((a,b)=>a[2
 if(p.y>450){if(damage(g,25)&&g.phase==='playing'){p.x=p.checkpoint;p.y=FLOOR;p.vy=0;p.ground=true;}else if(g.phase==='playing'){p.x=p.checkpoint;p.y=FLOOR;p.vy=0;}}
 for(const t of g.tokens)if(!t.taken&&Math.abs(t.x-p.x)<30&&Math.abs(t.y-(p.y-24))<33)collect(g,t.id);
 for(const t of g.bonusTokens||[])if(!t.taken&&p.y<t.ledgeY-20&&Math.abs(t.x-p.x)<30&&Math.abs(t.y-(p.y-24))<33)collect(g,t.id);
-for(let e of g.enemies){e.hit=Math.max(0,e.hit-dt);if(e.hp<=0)continue;let lim=e.boss?135:45;const support=g.ground.find(([a,b])=>e.start>=a&&e.start<=b);const inset=e.boss?52:36;const left=Math.max(e.start-lim,support?support[0]+inset:e.start-lim),right=Math.min(e.start+lim,support?support[1]-inset:e.start+lim);if(left<=right){const next=e.x+e.v*e.dir*dt;if(next>=right){e.x=right;e.dir=-1;}else if(next<=left){e.x=left;e.dir=1;}else e.x=next;}else if(support){e.x=(support[0]+support[1])/2;}if(Math.abs(e.x-p.x)<(e.boss?43:24)&&Math.abs(e.y-p.y)<43){if(p.vy>80&&!e.boss&&p.y<e.y-12){e.hp=Math.max(0,e.hp-1);g.sounds.push('hit');p.vy=-270;p.score+=e.hp?0:100;}else damage(g,e.boss?(g.difficulty==='easy'?6:g.difficulty==='hard'?25:Math.round(9+8*(g.stage.id-1)/19)):e.contactDamage);}}
+for(let e of g.enemies){e.hit=Math.max(0,e.hit-dt);e.aimTime=Math.max(0,(e.aimTime||0)-dt);if(e.hp<=0)continue;let lim=e.boss?135:45;const support=g.ground.find(([a,b])=>e.start>=a&&e.start<=b);const inset=e.boss?52:36;const left=Math.max(e.start-lim,support?support[0]+inset:e.start-lim),right=Math.min(e.start+lim,support?support[1]-inset:e.start+lim);if(left<=right){const next=e.x+(e.aimTime>0?0:e.v*e.dir*dt);if(next>=right){e.x=right;e.dir=-1;}else if(next<=left){e.x=left;e.dir=1;}else e.x=next;}else if(support){e.x=(support[0]+support[1])/2;}if(Math.abs(e.x-p.x)<(e.boss?43:24)&&Math.abs(e.y-p.y)<43){if(p.vy>80&&!e.boss&&p.y<e.y-12){e.hp=Math.max(0,e.hp-1);g.sounds.push('hit');p.vy=-270;p.score+=e.hp?0:100;}else damage(g,e.boss?(g.difficulty==='easy'?6:g.difficulty==='hard'?25:20):e.contactDamage);}}
 for(const h of g.heals)if(!h.taken&&p.hp<100&&Math.abs(h.x-p.x)<28&&Math.abs(h.y-(p.y-24))<33){h.taken=true;g.sounds.push('pickup');p.hp=Math.min(100,p.hp+30);}
 // Every ordinary creature can fire; one regular projectile at a time.
-for(const e of g.enemies){if(e.hp<=0||!e.ranged)continue;
+for(const e of g.enemies){if(e.hp<=0||!e.ranged||g.clock<3)continue;
  const distance=Math.abs(e.x-p.x);
  if(distance<95||distance>310||Math.abs(e.y-p.y)>95){e.shot=Math.max(e.shot,.65);continue;}
  e.shot-=dt;
+ if(e.shot<=.42){e.aimDir=Math.sign(p.x-e.x)||e.dir;e.aimTime=.12;}
  if(e.shot<=0){
   if(g.projectiles.some(b=>b.source==='monster')){e.shot=.32;continue;}
-  const side=Math.sign(p.x-e.x)||-1;
-  g.projectiles.push({x:e.x,y:e.y-28,vx:side*(130+g.stage.id*2),vy:0,gravity:0,type:'monster',source:'monster',damage:g.difficulty==='easy'?4:Math.round(5+g.stage.id*.12),life:2.65});
+  const side=Math.sign(p.x-e.x)||-1;e.aimDir=side;e.aimTime=.28;
+  g.projectiles.push({x:e.x,y:e.y-28,vx:side*(130+g.stage.id*2),vy:0,gravity:0,type:'monster',source:'monster',damage:g.difficulty==='normal'?10:g.difficulty==='easy'?4:Math.round(5+g.stage.id*.12),life:2.65});
   e.shot=4.6-g.stage.id*.065;
  }
 }
-const boss=g.enemies.at(-1);if(boss.hp>0&&Math.abs(boss.x-p.x)<430){boss.shot-=dt;if(boss.shot<=0){boss.shot=Math.max(1.15,2.8-g.stage.id*.065)+(g.difficulty==='easy'?.2:0);let side=Math.sign(p.x-boss.x)||-1,kind=boss.bossPattern;
+const boss=g.enemies.at(-1);if(boss.hp>0&&Math.abs(boss.x-p.x)<430){boss.shot-=dt;if(boss.shot<=.42){boss.aimDir=Math.sign(p.x-boss.x)||boss.dir;boss.aimTime=.12;}if(boss.shot<=0){boss.shot=Math.max(1.15,2.8-g.stage.id*.065)+(g.difficulty==='easy'?.2:0);let side=Math.sign(p.x-boss.x)||-1,kind=boss.bossPattern;boss.aimDir=side;boss.aimTime=.28;
  boss.bossShots=(boss.bossShots||0)+1;boss.bossPattern=(kind+(boss.bossShots%2?2:1))%5;
  const add=(offset,velocity=180,vy=0,gravity=0,type='orb')=>g.projectiles.push({x:boss.x,y:boss.y-offset,vx:side*velocity,vy,gravity,type,life:2.5});
  if(kind===0){add(38,170,0,0,'shadow');if(g.difficulty!=='easy')add(18,125,0,0,'shadow');}
