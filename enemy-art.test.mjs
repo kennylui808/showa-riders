@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {STAGES,HK_STAGES,MONSTERS} from './stages.mjs';
+test('all forty stage artwork references and enemy sprites exist before release',()=>{const files=[...new Set([...STAGES,...HK_STAGES].flatMap(s=>[s.background,s.bossSprite,...s.regularSprites]))];const missing=files.filter(f=>!fs.existsSync(f)&&!fs.existsSync('render-art/'+f));assert.deepEqual(missing,[], 'Release blocked: missing sprites: '+missing.join(', '));});

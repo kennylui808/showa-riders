@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+test('Every energy blade is pure light without hilt; ordinary beam follows actual belt sprite',()=>{const s=fs.readFileSync('game.mjs','utf8');const blade=s.match(/function drawEnergyBlade\([^\n]+/)[0];assert.doesNotMatch(blade,/if\(!red\)|#a5b7c7|#d9f7ff/);assert.match(blade,/ctx.moveTo\(0,0\)/);assert.match(s,/drawBeam\(px\+p.face\*\(5\+13\*attackExtension\(p.fx,p.attackPose\)\),p.y-42-bob/);});

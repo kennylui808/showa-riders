@@ -1,7 +1,7 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.5.17';
+import {STAGES,MONSTERS,stagesForCountry} from './stages.mjs?v=1.6.0';
 // The new campaign uses fresh progress keys, leaving legacy saves untouched.
-const CAMPAIGN_KEYS=new Set(['cleared','stage','rider','riderUnlocksV2','riderUnlocksV3']);
-export function campaignStorageKey(key){return 'showa7-'+(CAMPAIGN_KEYS.has(key)?'campaignV2-':'')+key;}
+const CAMPAIGN_KEYS=new Set(['cleared','stage','rider','riderUnlocksV2','riderUnlocksV3','scores']);
+export function campaignStorageKey(key,country='jp'){return 'showa7-'+(CAMPAIGN_KEYS.has(key)?'campaignV2-':'')+(country==='hk'&&['cleared','stage','scores'].includes(key)?'hk-':'')+key;}
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:220,jump:570,power:2,range:80,special:8,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:220,jump:570,power:2,range:80,special:8,color:'#ff5954'},
@@ -10,14 +10,16 @@ export const RIDERS=[
 {id:'x',en:'X',zh:'X',move:'Vacuum Hell Wheel',zhMove:'真空地獄車',speed:220,jump:570,power:2,range:80,special:8,color:'#9de6ff'},
 {id:'amazon',en:'Amazon',zh:'亞馬遜',move:'Super Great Slice',zhMove:'超級大切斷',speed:220,jump:570,power:2,range:80,special:8,color:'#fb7744'},
 {id:'stronger',en:'Stronger',zh:'強人',move:'Super Electronic Drill Kick',zhMove:'超電子鑽頭踢',speed:220,jump:570,power:2,range:80,special:8,color:'#ffdf38'},
-{id:'black',en:'BLACK',zh:'BLACK',move:'Kingstone Flash',zhMove:'帝王石閃光',speed:220,jump:570,power:2,range:80,special:8,color:'#ed5758',unlockStage:10},
-{id:'shadowmoon',en:'Shadow Moon',zh:'月影',move:'Satan Saber',zhMove:'撒旦劍',speed:220,jump:570,power:2,range:80,special:8,color:'#70ec99',unlockStage:15},
-{id:'blackrx',en:'BLACK RX',zh:'BLACK RX',move:'Revolcrash',zhMove:'光劍必殺',speed:220,jump:570,power:2,range:80,special:8,color:'#78de9b',unlockStage:20}];
+{id:'black',en:'BLACK',zh:'BLACK',move:'Kingstone Flash',zhMove:'帝王石閃光',speed:220,jump:570,power:2,range:80,special:8,color:'#ed5758',unlockStage:10,unlockCountry:'jp'},
+{id:'shadowmoon',en:'Shadow Moon',zh:'月影',move:'Satan Saber',zhMove:'撒旦劍',speed:220,jump:570,power:2,range:80,special:8,color:'#70ec99',unlockStage:15,unlockCountry:'jp'},
+{id:'blackrx',en:'BLACK RX',zh:'BLACK RX',move:'Revolcrash',zhMove:'光劍必殺',speed:220,jump:570,power:2,range:80,special:8,color:'#78de9b',unlockStage:5,unlockCountry:'hk'},
+{id:'robo',en:'Robo Rider',zh:'機械騎士',move:'Hard Shot',zhMove:'破壞光線',speed:220,jump:570,power:2,range:80,special:8,color:'#ff9c35',unlockStage:10,unlockCountry:'hk'},
+{id:'bio',en:'Bio Rider',zh:'生化騎士',move:'Spark Cutter',zhMove:'閃光斬',speed:220,jump:570,power:2,range:80,special:8,color:'#58b6ff',unlockStage:15,unlockCountry:'hk'}];
 // The old save records exact cleared stages, including previously possible
 // out-of-order clears. Retain every record, but only its contiguous prefix
 // can unlock the next stage or bonus rider.
 // Chapter preview selector: only the existing Japanese campaign is playable.
-export const COUNTRIES=[{id:'jp',name:'日本',stageCount:20,playable:true},{id:'hk',name:'香港',stageCount:20,playable:false},{id:'us',name:'美國',stageCount:10,playable:false}];
+export const COUNTRIES=[{id:'jp',name:'日本',stageCount:20,playable:true},{id:'hk',name:'香港',stageCount:20,playable:true},{id:'us',name:'美國',stageCount:10,playable:false}];
 export function previewStage(index,n){const count=COUNTRIES[index]?.stageCount||1;return Math.min(count,Math.max(1,Math.trunc(Number(n)||1)))}
 export function cycleCountry(index,dir){return (Math.max(0,Math.min(COUNTRIES.length-1,Math.trunc(Number(index)||0)))+Math.sign(dir)+COUNTRIES.length)%COUNTRIES.length}
 export function canPlayCountry(index){return COUNTRIES[index]?.playable===true}
@@ -40,19 +42,20 @@ export function migrateRiderUnlocks(completed=[],stored=null,oldUnlocks=null){
  if(stored&&typeof stored==='object')return {legacyBlack:stored.legacyBlack===true,legacyMoon:stored.legacyMoon===true,legacyRX:stored.legacyRX===true};
  const count=contiguousCleared(completed);return {legacyBlack:count>=5,legacyMoon:count>=10,legacyRX:oldUnlocks?.legacyRX===true||count>=15||oldUnlocks===null&&count>=10};
 }
-export function isRiderUnlocked(id,completed=[],unlocks={}){
+export function isRiderUnlocked(id,completed=[],unlocks={},hkCompleted=[]){
   const rider=RIDERS.find(r=>r.id===id);
-  return !!rider&&(!rider.unlockStage||(id==='black'&&unlocks.legacyBlack===true||id==='shadowmoon'&&unlocks.legacyMoon===true||id==='blackrx'&&unlocks.legacyRX===true)||contiguousCleared(completed)>=rider.unlockStage);
+  return !!rider&&(!rider.unlockStage||(id==='black'&&unlocks.legacyBlack===true||id==='shadowmoon'&&unlocks.legacyMoon===true||id==='blackrx'&&unlocks.legacyRX===true)||contiguousCleared(rider.unlockCountry==='hk'?hkCompleted:completed)>=rider.unlockStage);
 }
-export function selectableRider(id,completed=[],unlocks={}){
-  return isRiderUnlocked(id,completed,unlocks)?RIDERS.find(r=>r.id===id):null;
+export function selectableRider(id,completed=[],unlocks={},hkCompleted=[]){
+  return isRiderUnlocked(id,completed,unlocks,hkCompleted)?RIDERS.find(r=>r.id===id):null;
 }
-export function recordStageClear(completed,g,unlocks={}){
+export function recordStageClear(completed,g,unlocks={},otherCompleted=[]){
   completed=Array.isArray(completed)?completed:[];
   const stage=g?.stage?.id;
   if(g?.phase!=='won'||!isStageUnlocked(stage,completed)||completed.includes(stage))return {completed,unlocked:[]};
   const next=[...completed,stage];
-  return {completed:next,unlocked:RIDERS.filter(r=>!isRiderUnlocked(r.id,completed,unlocks)&&isRiderUnlocked(r.id,next,unlocks)).map(r=>r.id)};
+  const hk=g.country==='hk';const beforeJP=hk?otherCompleted:completed,beforeHK=hk?completed:otherCompleted,afterJP=hk?otherCompleted:next,afterHK=hk?next:otherCompleted;
+  return {completed:next,unlocked:RIDERS.filter(r=>!isRiderUnlocked(r.id,beforeJP,unlocks,beforeHK)&&isRiderUnlocked(r.id,afterJP,unlocks,afterHK)).map(r=>r.id)};
 }
 const stageGround=[[0,450],[510,920],[980,1450],[1510,1970],[2030,2460],[2520,3200]];
 const plats=[[275,355,220],[580,700,195],[820,900,235],[1150,1260,215],[1600,1710,210],[1910,1970,230],[2180,2280,188]];
@@ -90,7 +93,7 @@ function healingLocations(difficulty,stage){
  if(count===1)return [slots.at(-1)];
  return Array.from({length:count},(_,i)=>slots[Math.round(i*(slots.length-1)/(count-1))]);
 }
-export function makeGame(id,difficulty='normal',stageNumber=1){const rider=RIDERS.find(r=>r.id===id);if(!rider)throw Error('Unknown Rider');if(!['easy','normal','hard'].includes(difficulty))throw Error('Unknown difficulty');const stage=STAGES[stageNumber-1];if(!stage)throw Error('Unknown stage');const m=difficulty==='normal'?.9+(stageNumber-1)*.036:(difficulty==='easy'?.8:1.3)*(1+(stageNumber-1)*.032);
+export function makeGame(id,difficulty='normal',stageNumber=1,country='jp'){const rider=RIDERS.find(r=>r.id===id);if(!rider)throw Error('Unknown Rider');if(!['easy','normal','hard'].includes(difficulty))throw Error('Unknown difficulty');const stage=stagesForCountry(country)[stageNumber-1];if(!stage)throw Error('Unknown stage');const m=difficulty==='normal'?.9+(stageNumber-1)*.036:(difficulty==='easy'?.8:1.3)*(1+(stageNumber-1)*.032);
 const firstGround=stageGround.map((a,i)=>i===0?[a[0],a[1]+stageNumber-1]:i===stageGround.length-1?[a[0],a[1]]:[a[0]+((stageNumber*i)%17)-8,a[1]+((stageNumber*(i+2))%21)-10]);const secondGround=[[3265,3680],[3745,4140],[4200,4620],[4685,5055],[5115,5540],[5605,6400]].map((a,i)=>[a[0]+(i?stageNumber%7:0),a[1]-(i===5?0:(stageNumber+i)%11)]);let ground=firstGround.concat(secondGround);if(stageNumber>5){const count=11,gaps=Array.from({length:count},(_,i)=>52+(stageNumber*17+i*13)%25),weights=Array.from({length:count},(_,i)=>330+(stageNumber*71+i*97)%160),total=5700-gaps.reduce((a,b)=>a+b,0),sum=weights.reduce((a,b)=>a+b,0);let at=0;ground=[];for(let i=0;i<count;i++){let width=i===count-1?5700-at-gaps[i]:Math.floor(total*weights[i]/sum);ground.push([at,at+width]);at+=width+gaps[i];}ground.push([5700,WORLD]);}
 const bossHp=Math.ceil(12*m)+(difficulty==='easy'?0:1+Math.floor((stageNumber-1)*.55));
 const regularM=difficulty==='easy'?Math.min(1,.8+(stageNumber-1)*.01):m;
@@ -183,7 +186,7 @@ const lateLedges=highLedges.filter(([a,b])=>(a+b)/2>=2200);
 const availableBonusLedges=healingBonus&&lateLedges.length?lateLedges:highLedges;
 const chosen=availableBonusLedges.length?availableBonusLedges[(stageNumber*3)%availableBonusLedges.length]:null;
 const bonusTokens=chosen?[{x:(chosen[0]+chosen[1])/2,y:chosen[2]-92,id:43,kind:healingBonus&&lateLedges.length?'heal':'gem',taken:false,hidden:true,ledgeY:chosen[2]}]:[];
-return {rider,stage,difficulty,sounds:[],projectiles:[],heals,phase:'playing',clock:0,p:{x:80,y:300,vx:0,vy:0,face:1,hp:100,coins:0,energy:ENERGY_CHARGE,ground:true,inv:0,cool:0,fx:0,score:0,checkpoint:80},ground,platforms,tokens,bonusTokens,enemies:[830,480,1030,1210,1390,1650,1840,2150,2380,2830,3470,3600,3900,4310,4470,4830,4975,5290,5430,5700,5850].map((raw,i)=>regularEnemy(stage,raw,i,safeX,difficulty,m,regularM)).concat({x:6090,start:6090,y:300,hp:bossHp,maxHp:bossHp,v:45*m,dir:-1,boss:true,hit:0,id:99,name:stage.boss,shot:2.1,bossPattern:stageNumber%5}),bossDead:false}}
+return {rider,stage,country,difficulty,sounds:[],projectiles:[],heals,phase:'playing',clock:0,p:{x:80,y:300,vx:0,vy:0,face:1,hp:100,coins:0,energy:ENERGY_CHARGE,ground:true,inv:0,cool:0,fx:0,score:0,checkpoint:80},ground,platforms,tokens,bonusTokens,enemies:[830,480,1030,1210,1390,1650,1840,2150,2380,2830,3470,3600,3900,4310,4470,4830,4975,5290,5430,5700,5850].map((raw,i)=>regularEnemy(stage,raw,i,safeX,difficulty,m,regularM)).concat({x:6090,start:6090,y:300,hp:bossHp,maxHp:bossHp,v:45*m,dir:-1,boss:true,hit:0,id:99,name:stage.boss,shot:2.1,bossPattern:stageNumber%5}),bossDead:false}}
 export function collect(g,id){const t=[...g.tokens,...(g.bonusTokens||[])].find(t=>t.id===id);if(!t||t.taken||t.kind==='heal'&&g.p.hp>=100)return false;t.taken=true;g.sounds.push('pickup');if(t.kind==='heal'){g.p.hp=Math.min(100,g.p.hp+30);return true;}g.p.coins++;g.p.energy=Math.min(ENERGY_MAX,g.p.energy+5);g.p.score+=30;return true}
 export function damage(g,n){const p=g.p;if(p.inv>0||g.phase!=='playing')return false;p.hp=Math.max(0,p.hp-n);g.sounds.push('hurt');p.inv=1.0;if(!p.hp){g.phase='lost';g.restartIn=3};return true}
 // Shared finite forward attack envelope. No hits behind or across the screen.
@@ -195,9 +198,9 @@ function resolveAttack(g,special,normalPose,hitIds,specialDamage=g.rider.special
  if(dx>=(special?0:-20-padding)&&dx<=reach+padding){if(punch&&hitIds.size===0)p.energy=Math.min(ENERGY_MAX,p.energy+10);hitIds.add(e.id);e.hp=Math.max(0,e.hp-(special?specialDamage:r.power));e.hit=.22;g.sounds.push('hit');if(!e.hp){p.score+=e.boss?1000:100;if(e.boss){g.bossDead=true;g.sounds.push('boss')}}}}
 }
 export function queuePunch(g){if(g?.phase==='playing')g.p.punchBuffer=.36;}
-export const FINISHERS={r1:{duration:.78,impact:.42},r2:{duration:1.02,impact:.56},v3:{duration:.96,impact:.32,secondImpact:.66},riderman:{duration:.84,impact:.44},x:{duration:.94,impact:.50},amazon:{duration:.7,impact:.34},stronger:{duration:.94,impact:.55},black:{duration:.84,impact:.42},shadowmoon:{duration:.86,impact:.46},blackrx:{duration:.86,impact:.46}};
-const SPECIAL_POSES={r1:'kick',r2:'kick',v3:'reversal',riderman:'drill',x:'vortex',amazon:'slice',stronger:'drillKick',black:'flash',shadowmoon:'sword',blackrx:'lightSword'};
-const PUNCH_POSES={amazon:'slice',x:'xslash',stronger:'electricPunch',black:'newPunch',shadowmoon:'beam'};
+export const FINISHERS={r1:{duration:.78,impact:.42},r2:{duration:1.02,impact:.56},v3:{duration:.96,impact:.32,secondImpact:.66},riderman:{duration:.84,impact:.44},x:{duration:.94,impact:.50},amazon:{duration:.7,impact:.34},stronger:{duration:.94,impact:.55},black:{duration:.84,impact:.42},shadowmoon:{duration:.86,impact:.46},blackrx:{duration:.86,impact:.46},robo:{duration:.86,impact:.46},bio:{duration:.86,impact:.46}};
+const SPECIAL_POSES={r1:'kick',r2:'kick',v3:'reversal',riderman:'drill',x:'vortex',amazon:'slice',stronger:'drillKick',black:'flash',shadowmoon:'sword',blackrx:'lightSword',robo:'hardShot',bio:'sparkCutter'};
+const PUNCH_POSES={amazon:'slice',x:'xslash',stronger:'electricPunch',black:'newPunch',shadowmoon:'beam',robo:'roboPunch',bio:'bioSlash'};
 
 export function attack(g,special=false,normalPose='punch'){
  const p=g.p,r=g.rider;if(g.phase!=='playing'||p.cool>0||p.specialSequence||special&&p.energy<ENERGY_CHARGE)return false;
@@ -212,7 +215,7 @@ export function attack(g,special=false,normalPose='punch'){
  else resolveAttack(g,special,p.attackPose,p.hitIds);
  return true;
 }
-export function step(g,input,dt){dt=Math.max(0,Math.min(.1,dt));if(g.phase==='lost'){g.restartIn=Math.max(0,g.restartIn-dt);if(g.restartIn<=1e-8)Object.assign(g,makeGame(g.rider.id,g.difficulty,g.stage.id),{restartIn:0});return;}if(g.phase!=='playing')return;g.clock+=dt;const p=g.p,r=g.rider;p.inv=Math.max(0,p.inv-dt);p.cool=Math.max(0,p.cool-dt);p.fx=Math.max(0,p.fx-dt);
+export function step(g,input,dt){dt=Math.max(0,Math.min(.1,dt));if(g.phase==='lost'){g.restartIn=Math.max(0,g.restartIn-dt);if(g.restartIn<=1e-8)Object.assign(g,makeGame(g.rider.id,g.difficulty,g.stage.id,g.country),{restartIn:0});return;}if(g.phase!=='playing')return;g.clock+=dt;const p=g.p,r=g.rider;p.inv=Math.max(0,p.inv-dt);p.cool=Math.max(0,p.cool-dt);p.fx=Math.max(0,p.fx-dt);
 p.vx=((input.right?1:0)-(input.left?1:0))*r.speed;if(p.vx&&!p.specialSequence)p.face=Math.sign(p.vx);p.spin=Math.max(0,(p.spin||0)-dt);const jumped=!!(input.jump&&p.ground);if(jumped){g.sounds.push('jump');p.vy=-r.jump;p.ground=false;if(r.id==='r2'||r.id==='v3'){p.spin=p.spinDuration=r.id==='v3'?.44:.32;}}const oldY=p.y;let dash=0;
 if(p.specialSequence?.kind==='r2'){const q=p.specialSequence;const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};dash=q.face*46*(ease((q.elapsed+dt-.12)/.44)-ease((q.elapsed-.12)/.44));
  // Keep the automatic lunge on a supporting platform/ground if the player is standing still.
@@ -251,3 +254,10 @@ g.projectiles=g.projectiles.filter(b=>b.life>0);
 if(p.punchActive>0&&g.phase==='playing'){resolveAttack(g,false,p.attackPose,p.hitIds);p.punchActive=Math.max(0,p.punchActive-dt);}
 if(p.specialSequence){const seq=p.specialSequence;seq.elapsed=Math.min(seq.duration,seq.elapsed+dt);if(!seq.hit&&seq.elapsed+1e-8>=seq.impact&&g.phase==='playing'){seq.hit=true;resolveAttack(g,true,p.attackPose,p.hitIds,seq.secondImpact?r.special/2:r.special)}if(seq.secondImpact&&!seq.secondHit&&seq.elapsed+1e-8>=seq.secondImpact&&g.phase==='playing'){seq.secondHit=true;resolveAttack(g,true,p.attackPose,new Set(),r.special/2)}if(seq.elapsed+1e-8>=seq.duration){p.specialSequence=null;p.special=false;p.fx=0;}}else if(input.special&&attack(g,true)){}else if(jumped){if(!attack(g,false,'kick')&&!p.special){p.attackPose='kick';p.fx=Math.max(.16,p.fx);}}else if(input.kick||p.punchBuffer>0)attack(g);p.punchBuffer=Math.max(0,(p.punchBuffer||0)-dt);if(g.phase==='playing'&&p.x>=WORLD-75&&p.vx>0&&g.bossDead)g.phase='won';
 }
+
+// Device-local personal records. Only won rounds; per-stage maximum, known Rider ID,
+// no fabricated score for historical cleared stages. A tied record keeps its owner.
+function normalizeScores(records){const out={};if(!records||typeof records!=='object')return out;for(const [id,v] of Object.entries(records)){const n=Number(id),score=typeof v==='number'?v:v?.score,rider=typeof v==='object'?v?.rider:null;if(Number.isInteger(n)&&n>=1&&n<=20&&Number.isSafeInteger(score)&&score>=0)out[n]={score,rider:RIDERS.some(r=>r.id===rider)?rider:null}}return out}
+export function recordStageScore(records,g){const next=normalizeScores(records),id=g?.stage?.id,score=g?.p?.score,rider=g?.rider?.id;if(g?.phase!=='won'||!Number.isInteger(id)||id<1||id>20||!Number.isSafeInteger(score)||score<0||!RIDERS.some(r=>r.id===rider))return next;if(!next[id]||score>next[id].score)next[id]={score,rider};return next}
+export function scoreTotal(records){return Object.values(normalizeScores(records)).reduce((sum,v)=>sum+v.score,0)}
+export function scoreEntries(records){return normalizeScores(records)}

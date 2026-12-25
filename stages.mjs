@@ -1,3 +1,4 @@
+import {ENEMY_ROSTER} from './enemy-roster.mjs?v=1.6.0';
 const rows=[
 ['Tokyo Rooftops','東京天台','Spider Man','蜘蛛男','shocker','city','#4699ed','#b7ebff','#b94e3b'],
 ['Yokohama Harbor','橫濱港','Bat Man','蝙蝠男','shocker','harbor','#1e4c77','#eaba91','#a05839'],
@@ -43,7 +44,10 @@ const monsters=[
 ['gainagamos','Gaina Gamos','Kamen Rider BLACK RX / Crisis',1545,'light'],
 ['gungadin','Gungadin','Kamen Rider BLACK RX / Crisis',1530,'heavy']
 ];
-export const MONSTERS=monsters.map(([id,name,series,n,tier])=>({id,name,series,tier,sprite:'monster-'+id+'.png',source:'https://www.kamen-rider-official.com/zukan/phantoms/'+n}));
+const originalMonsters=monsters.map(([id,name,series,n,tier])=>({id,name,series,tier,sprite:'monster-'+id+'.png',source:'https://www.kamen-rider-official.com/zukan/phantoms/'+n}));
+const extraNames={'boss1.png':'Spider Man','boss2.png':'Bat Man','boss5.png':'Scissors Jaguar','boss6.png':'Kame Bazooka','boss7.png':'Sai Tank','boss11.png':'Snake Beastman','boss12.png':'Dobsonfly Beastman','new-monster-snow-wolf.png':'Yuki Ookami','new-monster-hammer-jelly.png':'Hammer Jellyfish','new-monster-eiking.png':'Eiking','new-monster-seadragon.png':'Sea Dragon','new-monster-mantis.png':'Gorgom Mantis','new-monster-gazora.png':'Gazoragezora','new-monster-lens-ant.png':'Lens Ant','new-monster-cockroach.png':'Cockroach Spike','new-monster-centipede.png':'Gorgom Centipede','new-monster-gaina-turtle.png':'Gaina Gingham','new-monster-anemone.png':'Anemone Beastman','new-monster-shark.png':'Shark Kikaijin','new-monster-eel-turtle.png':'Utsubogames','new-monster-eagle.png':'Gorgom Eagle','new-monster-cube.png':'Cubrican'};
+const originalBySprite=new Map(originalMonsters.map(m=>[m.sprite,m]));
+export const MONSTERS=[...ENEMY_ROSTER.jpMonsters,...ENEMY_ROSTER.hkMonsters].map(sprite=>originalBySprite.get(sprite)||{id:sprite.replace(/\.png$/,''),name:extraNames[sprite],series:'Showa / BLACK / RX',tier:'medium',sprite,source:'https://www.kamen-rider-official.com/zukan/phantoms'});
 // One named stronger creature carries across each two-stage block.
 // All other catalog entries remain available for a future expansion.
 const activeMonsters=['scorpion','sarracenian','tvfly','drillmole','neptune','crocodile','mushroom','mechagorilla','stagbeetle','gungadin'];
@@ -77,11 +81,49 @@ const locations=[
 const biomeMonsters=['mammoth','gorgom-bat','mammoth','icarus','crab','drillmole','hitodenger','tvfly','crocodile','stagbeetle','mushroom','stagbeetle','neptune','mechagorilla','crocodile','hitodenger','sawlizard','scorpion','gorgom-bat','gungadin'];
 // Boss IDs refer to existing original artwork, not stage order.
 const biomeBosses=[19,18,17,2,3,10,6,15,11,14,5,8,9,16,1,12,7,4,13,20];
+const jpSquads=['shocker','gel-shocker','destron','god','gedon','garanda','black','delza','chap'];
+const hkSquads=['gel-shocker','shocker','gedon','destron','garanda','god','delza','black','chap'];
+export const soldierForStage=(i,country='jp')=>(country==='hk'?hkSquads:jpSquads)[i<14?Math.floor(i/2):7+Math.floor((i-14)/3)];
 export const STAGES=rows.map((r,i)=>{
-const bossId=biomeBosses[i],boss=rows[bossId-1];
-const squad=['shocker','destron','god','gedon','garanda','black'][i<12?Math.floor(i/3):4+Math.floor((i-12)/4)];
+const [boss,bossZh,bossSprite]=ENEMY_ROSTER.jpBoss[i];
+const squad=soldierForStage(i);
 const soldier='soldier-'+squad+'.png';
-const regularSprites=['monster-'+biomeMonsters[i]+'.png',soldier];
+const regularSprites=[ENEMY_ROSTER.jpMonsters[i],soldier];
 const monsterTier=MONSTERS.find(m=>m.id===activeMonsters[Math.floor(i/2)]).tier;
-return {id:i+1,...locations[i],boss:boss[2],bossZh:boss[3],group:squad,bossSprite:'boss'+bossId+'.png',regularSprites,monsterTier};
+return {id:i+1,...locations[i],boss,bossZh,group:squad,bossSprite,regularSprites,monsterTier};
 })
+
+// Second, independently playable campaign. All combat data and stage numbers
+// are inherited from Japan; only location and background presentation differ.
+const hkLocations=[
+ ['赤鱲角','赤鱲角・香港國際機場','Hong Kong International Airport','airport'],
+ ['昂坪','昂坪・天壇大佛','Tian Tan Buddha','mountain'],
+ ['大澳','大澳水鄉','Tai O','harbor'],
+ ['青馬大橋','青馬大橋','Tsing Ma Bridge','harbor'],
+ ['荃灣','荃灣海濱','Tsuen Wan Waterfront','harbor'],
+ ['沙田','沙田馬場','Sha Tin Racecourse','forest'],
+ ['大埔','大埔海濱公園','Tai Po Waterfront Park','forest'],
+ ['西貢','西貢海濱','Sai Kung Waterfront','coast'],
+ ['黃大仙','黃大仙祠','Wong Tai Sin Temple','temple'],
+ ['九龍城','九龍寨城公園','Kowloon Walled City Park','temple'],
+ ['深水埗','深水埗街市','Sham Shui Po Market','city'],
+ ['旺角','旺角・女人街','Mong Kok Ladies Market','city'],
+ ['油麻地','油麻地・廟街','Temple Street','city'],
+ ['尖沙咀','尖沙咀鐘樓','Tsim Sha Tsui Clock Tower','harbor'],
+ ['長洲','長洲碼頭','Cheung Chau Pier','harbor'],
+ ['赤柱','赤柱海濱','Stanley Waterfront','coast'],
+ ['淺水灣','淺水灣海灘','Repulse Bay','coast'],
+ ['香港仔','香港仔・海洋公園','Ocean Park','mountain'],
+ ['太平山','太平山頂','Victoria Peak','mountain'],
+ ['中環','中環・維港最終決戰','Central Victoria Harbour','city'],
+];
+const hkAnchor=[.19,.55,.22,.37,.42,.76,.42,.35,.50,.53,.55,.38,.5,.42,.25,.29,.29,.51,.40,.49];
+export const HK_STAGES=STAGES.map((s,i)=>{
+ const [prefecture,zh,en,theme]=hkLocations[i];
+ const group=soldierForStage(i,'hk'),[boss,bossZh,bossSprite]=ENEMY_ROSTER.hkBoss[i];return {...s,boss,bossZh,bossSprite,group,regularSprites:[ENEMY_ROSTER.hkMonsters[i],'soldier-'+group+'.png'],prefecture,zh,en,theme,country:'hk',landmarkAnchor:hkAnchor[i],background:'hk-bg-'+(i+1)+'.jpg'};
+});
+export function stagesForCountry(country='jp'){
+ if(country==='jp')return STAGES;
+ if(country==='hk')return HK_STAGES;
+ return [];
+}
