@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.4.6';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.4.7';
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:220,jump:475,power:2,range:80,special:8,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:220,jump:475,power:2,range:80,special:8,color:'#ff5954'},
@@ -68,17 +68,17 @@ function regularEnemy(stage,raw,i,safeX,difficulty,m,regularM){
   const tier=monsterBySprite.get(sprite)?.tier||'soldier';
   const stats=enemyTiers[tier];
   const hp=Math.ceil(stats.hp*regularM);
-  const contactDamage=Math.max(1,Math.round((difficulty==='easy'?4:difficulty==='hard'?14:10)*stats.damage*(1+(stage.id-1)*.006)));
+  const contactDamage=Math.max(1,Math.round((difficulty==='easy'?4:difficulty==='hard'?14:6+3.5*(stage.id-1)/19)*stats.damage*(1+(stage.id-1)*.006)));
   return {x:safeX(raw),start:safeX(raw),y:300,hp,maxHp:hp,v:36*m*stats.pace,dir:i%2?-1:1,boss:false,hit:0,id:i,sprite,tier,contactDamage};
 }
 // The same 30 HP per pickup, with gently fewer pickups after each five stages.
 function healingLocations(difficulty,stage){
  const block=Math.floor((stage-1)/5);
- const slots=difficulty==='easy'?[430,870,1280,1760,2200,2700,3070,3500,3980,4450,4900,5400,5790,5960]:difficulty==='normal'?[650,1280,1860,2600,3200,3850,4470,5030,5590,5900]:[1010,2045,2800,3330,4255,4890,5680,5900];
- const count=slots.length-block;
+ const slots=difficulty==='easy'?[430,870,1280,1760,2200,2700,3070,3500,3980,4450,4900,5400,5790,5960]:difficulty==='normal'?[430,870,1280,1760,2200,2700,3200,3850,4470,5030,5590,5900]:[1010,2045,2800,3330,4255,4890,5680,5900];
+ const count=difficulty==='normal'?[12,10,9,7][block]:slots.length-block;
  return Array.from({length:count},(_,i)=>slots[Math.round(i*(slots.length-1)/(count-1))]);
 }
-export function makeGame(id,difficulty='normal',stageNumber=1){const rider=RIDERS.find(r=>r.id===id);if(!rider)throw Error('Unknown Rider');if(!['easy','normal','hard'].includes(difficulty))throw Error('Unknown difficulty');const stage=STAGES[stageNumber-1];if(!stage)throw Error('Unknown stage');const m=(difficulty==='easy'?.8:difficulty==='hard'?1.3:1)*(1+(stageNumber-1)*.032);
+export function makeGame(id,difficulty='normal',stageNumber=1){const rider=RIDERS.find(r=>r.id===id);if(!rider)throw Error('Unknown Rider');if(!['easy','normal','hard'].includes(difficulty))throw Error('Unknown difficulty');const stage=STAGES[stageNumber-1];if(!stage)throw Error('Unknown stage');const m=difficulty==='normal'?.9+(stageNumber-1)*.036:(difficulty==='easy'?.8:1.3)*(1+(stageNumber-1)*.032);
 const firstGround=stageGround.map((a,i)=>i===0?[a[0],a[1]+stageNumber-1]:i===stageGround.length-1?[a[0],a[1]]:[a[0]+((stageNumber*i)%17)-8,a[1]+((stageNumber*(i+2))%21)-10]);const secondGround=[[3265,3680],[3745,4140],[4200,4620],[4685,5055],[5115,5540],[5605,6400]].map((a,i)=>[a[0]+(i?stageNumber%7:0),a[1]-(i===5?0:(stageNumber+i)%11)]);let ground=firstGround.concat(secondGround);if(stageNumber>5){const count=11,gaps=Array.from({length:count},(_,i)=>52+(stageNumber*17+i*13)%25),weights=Array.from({length:count},(_,i)=>330+(stageNumber*71+i*97)%160),total=5700-gaps.reduce((a,b)=>a+b,0),sum=weights.reduce((a,b)=>a+b,0);let at=0;ground=[];for(let i=0;i<count;i++){let width=i===count-1?5700-at-gaps[i]:Math.floor(total*weights[i]/sum);ground.push([at,at+width]);at+=width+gaps[i];}ground.push([5700,WORLD]);}
 const regularM=difficulty==='easy'?Math.min(1,.8+(stageNumber-1)*.01):m;
 let platforms=plats.concat([[3380,3500,205],[3620,3735,230],[3890,4010,180],[4290,4430,212],[4510,4620,238],[4790,4915,190],[5210,5350,220],[5465,5550,199],[5670,5800,217]]).map((a,i)=>[a[0]+(stageNumber-1)%13,a[1]+(stageNumber-1)%13,a[2]+((stageNumber+i)%7)*4-12]);
@@ -138,7 +138,7 @@ if(p.specialSequence?.kind==='r2'){const q=p.specialSequence;const ease=v=>{v=Ma
 const surfaces=g.ground.map(a=>[...a,FLOOR]).concat(g.platforms).sort((a,b)=>a[2]-b[2]);if(p.vy>=0){for(let [a,b,y] of surfaces){if(p.x>a&&p.x<b&&oldY<=y+1&&p.y>=y){p.y=y;p.vy=0;p.ground=true;if(y===FLOOR&&p.x>a+50&&p.x<b-50)p.checkpoint=p.x;break;}}}
 if(p.y>450){if(damage(g,25)&&g.phase==='playing'){p.x=p.checkpoint;p.y=FLOOR;p.vy=0;p.ground=true;}else if(g.phase==='playing'){p.x=p.checkpoint;p.y=FLOOR;p.vy=0;}}
 for(const t of g.tokens)if(!t.taken&&Math.abs(t.x-p.x)<30&&Math.abs(t.y-(p.y-24))<33)collect(g,t.id);
-for(let e of g.enemies){e.hit=Math.max(0,e.hit-dt);if(e.hp<=0)continue;let lim=e.boss?135:45;if(e.x>e.start+lim)e.dir=-1;if(e.x<e.start-lim)e.dir=1;e.x+=e.v*e.dir*dt;if(Math.abs(e.x-p.x)<(e.boss?43:24)&&Math.abs(e.y-p.y)<43){if(p.vy>80&&!e.boss&&p.y<e.y-12){e.hp=Math.max(0,e.hp-1);g.sounds.push('hit');p.vy=-270;p.score+=e.hp?0:100;}else damage(g,e.boss?(g.difficulty==='easy'?6:g.difficulty==='hard'?25:17):e.contactDamage);}}
+for(let e of g.enemies){e.hit=Math.max(0,e.hit-dt);if(e.hp<=0)continue;let lim=e.boss?135:45;if(e.x>e.start+lim)e.dir=-1;if(e.x<e.start-lim)e.dir=1;e.x+=e.v*e.dir*dt;if(Math.abs(e.x-p.x)<(e.boss?43:24)&&Math.abs(e.y-p.y)<43){if(p.vy>80&&!e.boss&&p.y<e.y-12){e.hp=Math.max(0,e.hp-1);g.sounds.push('hit');p.vy=-270;p.score+=e.hp?0:100;}else damage(g,e.boss?(g.difficulty==='easy'?6:g.difficulty==='hard'?25:Math.round(9+8*(g.stage.id-1)/19)):e.contactDamage);}}
 for(const h of g.heals)if(!h.taken&&p.hp<100&&Math.abs(h.x-p.x)<28&&Math.abs(p.y-FLOOR)<35){h.taken=true;g.sounds.push('pickup');p.hp=Math.min(100,p.hp+30);}
 const boss=g.enemies.at(-1);if(boss.hp>0&&Math.abs(boss.x-p.x)<430){boss.shot-=dt;if(boss.shot<=0){boss.shot=Math.max(1.15,2.8-g.stage.id*.065)+(g.difficulty==='easy'?.2:0);let side=Math.sign(p.x-boss.x)||-1,kind=boss.bossPattern;
  const add=(offset,velocity=180,vy=0,gravity=0,type='orb')=>g.projectiles.push({x:boss.x,y:boss.y-offset,vx:side*velocity,vy,gravity,type,life:2.5});
