@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.5.13';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.5.14';
 // The new campaign uses fresh progress keys, leaving legacy saves untouched.
 const CAMPAIGN_KEYS=new Set(['cleared','stage','rider','riderUnlocksV2','riderUnlocksV3']);
 export function campaignStorageKey(key){return 'showa7-'+(CAMPAIGN_KEYS.has(key)?'campaignV2-':'')+key;}
@@ -80,13 +80,14 @@ function healingLocations(difficulty,stage){
  const block=Math.floor((stage-1)/5);
  // Hand-space campaign pickups away from enemy patrol centers.
  if(difficulty==='normal')return [
-  [1320,2310,2900,3830,4380,4900,5900],
-  [1720,2900,3380,4060,5360,5900],
-  [1770,3120,4400,5160,5900],
-  [1320,3130,4910,5900]
+  [1320,2310,3830,4900,5900],
+  [1720,2900,4060,5900],
+  [1770,3780,5900],
+  [3130,5900]
  ][block];
  const slots=difficulty==='easy'?[430,870,1280,1760,2200,2700,3070,3500,3980,4450,4900,5400,5790,5960]:[1010,2045,2800,3330,4255,4890,5680,5900];
- const count=slots.length-block-(difficulty==='hard'?2:0);
+ const count=slots.length-block-(difficulty==='hard'?4:0);
+ if(count===1)return [slots.at(-1)];
  return Array.from({length:count},(_,i)=>slots[Math.round(i*(slots.length-1)/(count-1))]);
 }
 export function makeGame(id,difficulty='normal',stageNumber=1){const rider=RIDERS.find(r=>r.id===id);if(!rider)throw Error('Unknown Rider');if(!['easy','normal','hard'].includes(difficulty))throw Error('Unknown difficulty');const stage=STAGES[stageNumber-1];if(!stage)throw Error('Unknown stage');const m=difficulty==='normal'?.9+(stageNumber-1)*.036:(difficulty==='easy'?.8:1.3)*(1+(stageNumber-1)*.032);
@@ -150,7 +151,7 @@ if(difficulty==='normal'){
   const candidates=tokenSurfaces.filter(([a,b,y])=>y===FLOOR-DIRECT_RISE&&a>=2200&&b<=5300&&tokens.filter(t=>t.y===y-PICKUP_RISE&&t.x>a&&t.x<b).length===1);
   let best=null;
   for(const [index,h] of heals.entries()){
-    if(index===0||index===heals.length-1||h.x<2200)continue;
+    if((index===0&&heals.length>2)||index===heals.length-1||h.x<2200)continue;
     for(const p of candidates){const mid=(p[0]+p[1])/2,d=Math.abs(mid-h.x);if(!best||d<best.d)best={h,p,mid,d};}
   }
   if(best){const {h,p,mid}=best;const t=tokens.find(t=>t.y===p[2]-PICKUP_RISE&&t.x>p[0]&&t.x<p[1]);t.x=h.x;t.y=FLOOR-PICKUP_RISE;h.x=mid;h.y=p[2]-PICKUP_RISE;}
@@ -167,7 +168,8 @@ for(const t of tokens.filter(t=>t.y===FLOOR-PICKUP_RISE).sort((a,b)=>a.x-b.x)){
  occupied.push(t.x);
 }
 // Slightly fewer ordinary gems; remove only closely spaced ground prizes.
-for(let count=0;count<5;count++){
+const targetGemCount=30;
+for(let count=tokens.length;count>targetGemCount;count--){
  const ordered=[...tokens,...heals].slice().sort((a,b)=>a.x-b.x);
  const groundGems=tokens.filter(t=>t.y===FLOOR-PICKUP_RISE);
  const redundant=groundGems.map(t=>{let i=ordered.indexOf(t);return {t,score:Math.min(t.x-(ordered[i-1]?.x??0),(ordered[i+1]?.x??WORLD)-t.x)};}).sort((a,b)=>a.score-b.score)[0];
