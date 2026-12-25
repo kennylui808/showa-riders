@@ -74,8 +74,15 @@ function regularEnemy(stage,raw,i,safeX,difficulty,m,regularM){
 // The same 30 HP per pickup, with gently fewer pickups after each five stages.
 function healingLocations(difficulty,stage){
  const block=Math.floor((stage-1)/5);
- const slots=difficulty==='easy'?[430,870,1280,1760,2200,2700,3070,3500,3980,4450,4900,5400,5790,5960]:difficulty==='normal'?[430,870,1280,1760,2200,2700,3200,3850,4470,5030,5590,5900]:[1010,2045,2800,3330,4255,4890,5680,5900];
- const count=difficulty==='normal'?[12,10,9,7][block]:slots.length-block;
+ // Hand-space campaign pickups away from enemy patrol centers.
+ if(difficulty==='normal')return [
+  [410,880,1320,1770,2310,2900,3370,3830,4380,4900,5360,5900],
+  [430,990,1720,2300,2900,3380,4060,4700,5360,5900],
+  [460,1180,1770,2450,3120,3780,4400,5160,5900],
+  [430,1320,2230,3130,4030,4910,5900]
+ ][block];
+ const slots=difficulty==='easy'?[430,870,1280,1760,2200,2700,3070,3500,3980,4450,4900,5400,5790,5960]:[1010,2045,2800,3330,4255,4890,5680,5900];
+ const count=slots.length-block;
  return Array.from({length:count},(_,i)=>slots[Math.round(i*(slots.length-1)/(count-1))]);
 }
 export function makeGame(id,difficulty='normal',stageNumber=1){const rider=RIDERS.find(r=>r.id===id);if(!rider)throw Error('Unknown Rider');if(!['easy','normal','hard'].includes(difficulty))throw Error('Unknown difficulty');const stage=STAGES[stageNumber-1];if(!stage)throw Error('Unknown stage');const m=difficulty==='normal'?.9+(stageNumber-1)*.036:(difficulty==='easy'?.8:1.3)*(1+(stageNumber-1)*.032);
@@ -101,15 +108,16 @@ for(const [a,b,y] of tokenSurfaces){
   platforms.push([x,x+72,FLOOR-DIRECT_RISE]);
 }
 const safeX=x=>{let seg=ground.find(([a,b])=>x>=a+36&&x<=b-36);if(seg)return x;return ground.map(([a,b])=>Math.min(b-40,Math.max(a+40,x))).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x))[0]};
-return {rider,stage,difficulty,sounds:[],projectiles:[],heals:healingLocations(difficulty,stageNumber).map(x=>({x:safeX(x),taken:false})),phase:'playing',clock:0,p:{x:80,y:300,vx:0,vy:0,face:1,hp:100,coins:0,energy:50,ground:true,inv:0,cool:0,fx:0,score:0,checkpoint:80},ground,platforms,tokens:[140,230,315,400,543,635,760,860,1035,1200,1370,1575,1655,1820,2100,2240,2380,2600,2730,2860,3020,3320,3430,3550,3650,3820,3950,4070,4250,4350,4500,4570,4760,4850,4980,5180,5300,5430,5500,5650,5760,5890,6010].map((raw,i)=>{let x=safeX(raw),surface=tokenSurfaces.find(a=>x>a[0]&&x<a[1]);return {x,y:surface?surface[2]-23:265,id:i,taken:false}}),enemies:[340,660,820,1110,1390,1650,1840,2150,2380,2830,3470,3600,3900,4310,4470,4830,4975,5290,5430,5700,5850].map((raw,i)=>regularEnemy(stage,raw,i,safeX,difficulty,m,regularM)).concat({x:6090,start:6090,y:300,hp:Math.ceil(12*m),maxHp:Math.ceil(12*m),v:45*m,dir:-1,boss:true,hit:0,id:99,name:stage.boss,shot:2.1,bossPattern:stageNumber%5}),bossDead:false}}
-export function collect(g,id){const t=g.tokens.find(t=>t.id===id);if(!t||t.taken)return false;t.taken=true;g.sounds.push('pickup');g.p.coins++;g.p.energy=Math.min(100,g.p.energy+9);g.p.score+=30;return true}
+return {rider,stage,difficulty,sounds:[],projectiles:[],heals:healingLocations(difficulty,stageNumber).map(x=>({x:safeX(x),taken:false})),phase:'playing',clock:0,p:{x:80,y:300,vx:0,vy:0,face:1,hp:100,coins:0,energy:ENERGY_CHARGE,ground:true,inv:0,cool:0,fx:0,score:0,checkpoint:80},ground,platforms,tokens:[140,230,315,400,543,635,760,860,1035,1200,1370,1575,1655,1820,2100,2240,2380,2600,2730,2860,3020,3320,3430,3550,3650,3820,3950,4070,4250,4350,4500,4570,4760,4850,4980,5180,5300,5430,5500,5650,5760,5890,6010].map((raw,i)=>{let x=safeX(raw),surface=tokenSurfaces.find(a=>x>a[0]&&x<a[1]);return {x,y:surface?surface[2]-23:265,id:i,taken:false}}),enemies:[340,660,820,1110,1390,1650,1840,2150,2380,2830,3470,3600,3900,4310,4470,4830,4975,5290,5430,5700,5850].map((raw,i)=>regularEnemy(stage,raw,i,safeX,difficulty,m,regularM)).concat({x:6090,start:6090,y:300,hp:Math.ceil(12*m),maxHp:Math.ceil(12*m),v:45*m,dir:-1,boss:true,hit:0,id:99,name:stage.boss,shot:2.1,bossPattern:stageNumber%5}),bossDead:false}}
+export function collect(g,id){const t=g.tokens.find(t=>t.id===id);if(!t||t.taken)return false;t.taken=true;g.sounds.push('pickup');g.p.coins++;g.p.energy=Math.min(ENERGY_MAX,g.p.energy+9);g.p.score+=30;return true}
 export function damage(g,n){const p=g.p;if(p.inv>0||g.phase!=='playing')return false;p.hp=Math.max(0,p.hp-n);g.sounds.push('hurt');p.inv=1.0;if(!p.hp){g.phase='lost';g.restartIn=3};return true}
 // Shared finite forward attack envelope. No hits behind or across the screen.
+export const ENERGY_CHARGE=50,ENERGY_MAX=100;
 export const SPECIAL_REACH=205+Math.round(RIDERS[0].range/3),SPECIAL_VERTICAL=90;
 function resolveAttack(g,special,normalPose,hitIds,specialDamage=g.rider.special){const p=g.p,r=g.rider;const punch=!special&&normalPose!=='kick';const reach=special?SPECIAL_REACH:r.range;
  for(const e of g.enemies){if(e.hp<=0||hitIds.has(e.id)||Math.abs(e.y-p.y)>(special?SPECIAL_VERTICAL:punch?75:65))continue;
  const dx=(e.x-p.x)*p.face,padding=punch?(e.boss?22:14):0;
- if(dx>=(special?0:-20-padding)&&dx<=reach+padding){hitIds.add(e.id);e.hp=Math.max(0,e.hp-(special?specialDamage:r.power));e.hit=.22;g.sounds.push('hit');if(!e.hp){p.score+=e.boss?1000:100;p.energy=Math.min(100,p.energy+10);if(e.boss){g.bossDead=true;g.sounds.push('boss')}}}}
+ if(dx>=(special?0:-20-padding)&&dx<=reach+padding){hitIds.add(e.id);e.hp=Math.max(0,e.hp-(special?specialDamage:r.power));e.hit=.22;g.sounds.push('hit');if(!e.hp){p.score+=e.boss?1000:100;p.energy=Math.min(ENERGY_MAX,p.energy+10);if(e.boss){g.bossDead=true;g.sounds.push('boss')}}}}
 }
 export function queuePunch(g){if(g?.phase==='playing')g.p.punchBuffer=.36;}
 export const FINISHERS={r1:{duration:.78,impact:.42},r2:{duration:1.02,impact:.56},v3:{duration:.96,impact:.32,secondImpact:.66},riderman:{duration:.84,impact:.44},x:{duration:.94,impact:.50},amazon:{duration:.7,impact:.34},stronger:{duration:.94,impact:.55},black:{duration:.84,impact:.42},shadowmoon:{duration:.86,impact:.46},blackrx:{duration:.86,impact:.46}};
@@ -117,8 +125,8 @@ const SPECIAL_POSES={r1:'kick',r2:'kick',v3:'reversal',riderman:'drill',x:'vorte
 const PUNCH_POSES={amazon:'slice',x:'xslash',stronger:'electricPunch',black:'newPunch',shadowmoon:'beam'};
 
 export function attack(g,special=false,normalPose='punch'){
- const p=g.p,r=g.rider;if(g.phase!=='playing'||p.cool>0||p.specialSequence||special&&p.energy<50)return false;
- if(special)p.energy-=50;
+ const p=g.p,r=g.rider;if(g.phase!=='playing'||p.cool>0||p.specialSequence||special&&p.energy<ENERGY_CHARGE)return false;
+ if(special)p.energy=Math.max(0,Math.min(ENERGY_MAX,p.energy)-ENERGY_CHARGE);
  const sequence=special&&FINISHERS[r.id];
  p.cool=special?1.14:.32;
  p.fx=sequence?sequence.duration:special?.36:normalPose==='punch'?.23:.16;

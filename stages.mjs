@@ -52,13 +52,13 @@ const activeMonsters=['scorpion','sarracenian','tvfly','drillmole','neptune','cr
 const existing=(prefecture,i,zh)=>({prefecture,en:rows[i-1][0],zh,theme:rows[i-1][5],sky:rows[i-1][6],horizon:rows[i-1][7],brick:rows[i-1][8],background:'bg'+i+'.jpg'});
 const newLocation=(prefecture,en,zh,theme,sky,horizon,brick,background)=>({prefecture,en,zh,theme,sky,horizon,brick,background});
 const locations=[
- existing('北海道',17,'北海道雪原'),
+ {...existing('北海道',17,'北海道雪原'),theme:'snow'},
  existing('栃木',18,'栃木・日光神社'),
- newLocation('長野','Nagano Alps','長野・日本阿爾卑斯山','mountain','#75b8e8','#f0f7ff','#778a97','bg-nagano.jpg'),
+ newLocation('長野','Nagano Alps','長野・日本阿爾卑斯山','snow','#75b8e8','#f0f7ff','#778a97','bg-nagano.jpg'),
  newLocation('千葉','Narita Airport','千葉・成田空港','airport','#559be5','#c4e7ff','#657b97','bg-chiba.jpg'),
  existing('神奈川',2,'神奈川・橫濱港'),
  existing('山梨',10,'山梨・富士山'),
- existing('靜岡',14,'靜岡・伊豆海岸'),
+ {...existing('靜岡',14,'靜岡・伊豆海岸'),theme:'coast'},
  existing('愛知',15,'愛知・名古屋'),
  existing('滋賀',6,'滋賀・琵琶湖'),
  existing('京都',5,'京都寺町'),
@@ -68,8 +68,8 @@ const locations=[
  existing('廣島',16,'廣島工廠'),
  newLocation('福岡','Fukuoka Nakasu','福岡・中洲河畔','city','#233b77','#eda674','#766078','bg-fukuoka.jpg'),
  newLocation('長崎','Nagasaki Harbor','長崎港','harbor','#344f82','#eda378','#7c7182','bg-nagasaki.jpg'),
- existing('熊本',19,'熊本・阿蘇山'),
- existing('鹿兒島',12,'鹿兒島・櫻島'),
+ {...existing('熊本',19,'熊本・阿蘇山'),theme:'volcano'},
+ {...existing('鹿兒島',12,'鹿兒島・櫻島'),theme:'volcano'},
  existing('沖繩',13,'沖繩遺跡'),
  existing('東京',20,'東京最終決戰')
 ];

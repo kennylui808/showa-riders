@@ -84,10 +84,11 @@ button.active,button.primary{box-shadow:inset 0 0 0 1px #ffe156,0 0 8px #ff664e;
 }
 
 .controls button.specialRing{--energy:180deg;background:radial-gradient(circle closest-side,#a92138 74%,transparent 76%),conic-gradient(#fff29b 0deg,#ffbb2f var(--energy),#54223d var(--energy),#54223d 360deg);border:2px solid #f7dd80;box-shadow:0 0 0 1px #39213a,inset 0 0 0 1px #29142b;position:relative;opacity:1;text-shadow:1px 2px #3e1127}
+.controls button.specialRing::after{content:attr(data-charges);position:absolute;right:5%;top:2%;display:grid;place-items:center;width:1.25em;height:1.25em;font-size:.68em;font-weight:900;border-radius:50%;background:#311e39;color:#fff4bb;border:1px solid #f9d56b;text-shadow:none}
 .controls button.specialRing:disabled{opacity:.78;color:#e8d8cf}
 .controls button.specialRing.ready:not(:disabled){box-shadow:0 0 11px #ffd850,0 0 0 2px #fff2a5,inset 0 0 4px #ffeb93;color:#fff7bf}
 .controls button.specialRing.down{filter:brightness(1.15)}
-#select .world-stage-row{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:1.4%;align-items:center}
+#select .world-stage-row{display:grid;grid-template-columns:minmax(76px,1fr) minmax(0,3fr);gap:5px;margin-top:1.4%;align-items:center}
 #select .picker-group{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:3px;min-width:0}
 #select .picker-group output{display:grid;place-items:center;background:#0b1e47;color:#fff5a1;border:1px solid #ffdf55;min-height:1.8em;font-size:.86em;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
 #select .picker-group .stageArrow[hidden]{display:none!important}#select .picker-group:has(.stageArrow[hidden]){grid-template-columns:minmax(0,1fr)}
