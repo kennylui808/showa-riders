@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.4.9';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.5.0';
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:220,jump:475,power:2,range:80,special:8,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:220,jump:475,power:2,range:80,special:8,color:'#ff5954'},
@@ -150,10 +150,10 @@ for(let e of g.enemies){e.hit=Math.max(0,e.hit-dt);if(e.hp<=0)continue;let lim=e
 for(const h of g.heals)if(!h.taken&&p.hp<100&&Math.abs(h.x-p.x)<28&&Math.abs(p.y-FLOOR)<35){h.taken=true;g.sounds.push('pickup');p.hp=Math.min(100,p.hp+30);}
 const boss=g.enemies.at(-1);if(boss.hp>0&&Math.abs(boss.x-p.x)<430){boss.shot-=dt;if(boss.shot<=0){boss.shot=Math.max(1.15,2.8-g.stage.id*.065)+(g.difficulty==='easy'?.2:0);let side=Math.sign(p.x-boss.x)||-1,kind=boss.bossPattern;
  const add=(offset,velocity=180,vy=0,gravity=0,type='orb')=>g.projectiles.push({x:boss.x,y:boss.y-offset,vx:side*velocity,vy,gravity,type,life:2.5});
- if(kind===0){add(50,170,0,0,'shadow');if(g.difficulty!=='easy')add(18,125,0,0,'shadow');}
+ if(kind===0){add(38,170,0,0,'shadow');if(g.difficulty!=='easy')add(18,125,0,0,'shadow');}
  else if(kind===1)add(18,200,0,0,'energy');
- else if(kind===2)add(62,155,0,0,'wing');
- else if(kind===3)add(45,135,-85,100,'arc');
+ else if(kind===2)add(34,155,0,0,'wing');
+ else if(kind===3)add(34,160,-20,25,'arc');
  else {add(30,195,0,0,'energy');if(g.difficulty==='hard')add(70,160,0,0,'wing');}
 }}
 for(const b of g.projectiles){b.life-=dt;b.x+=b.vx*dt;b.vy+=b.gravity*dt;b.y+=b.vy*dt;if(b.y>FLOOR+18)b.life=0;if(Math.abs(b.x-p.x)<18&&Math.abs(b.y-(p.y-25))<22){damage(g,g.difficulty==='easy'?4:g.difficulty==='hard'?15:10);b.life=0}}
