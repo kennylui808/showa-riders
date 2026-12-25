@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {makeGame,FLOOR,PICKUP_RISE,step as importedStep} from './engine.mjs';
+test('20 stages: all normal prizes aligned and separated, one platform heal, long steps only with multiple rewards',()=>{for(let i=1;i<=20;i++){const g=makeGame('r1','normal',i),prizes=[...g.tokens,...g.heals];assert.equal(g.heals.filter(h=>h.y!==FLOOR-PICKUP_RISE).length,1);for(const p of prizes){assert(p.y===FLOOR-PICKUP_RISE||g.platforms.some(a=>p.y===a[2]-PICKUP_RISE&&p.x>a[0]&&p.x<a[1]));for(const q of prizes)if(q!==p&&q.y===p.y)assert(Math.abs(q.x-p.x)>=18,`stage ${i} overlap`);}for(const [a,b,y] of g.platforms){const count=prizes.filter(t=>t.y===y-PICKUP_RISE&&t.x>a&&t.x<b).length;assert(count>=1);if(b-a>72)assert(count>1);}}});
+test('visible head/body contact collects regular gems, and full-health healing stays available',()=>{
+ for(const country of ['jp','hk']){const g=makeGame('r1','normal',1,country);const t=g.tokens[0];g.enemies.forEach(e=>e.hp=0);g.tokens.forEach(o=>o.taken=o!==t);g.heals.forEach(h=>h.taken=true);Object.assign(g.p,{x:t.x,y:t.y+75,vy:0,vx:0,ground:false,hp:100});importedStep(g,{},1/60);assert(t.taken,'head contact must collect');}
+});
+test('both chapters: touching healing at full health leaves it, after injury collects and restores 30',()=>{
+ for(const country of ['jp','hk']){const g=makeGame('r1','normal',3,country),h=g.heals[0];g.enemies.forEach(e=>e.hp=0);g.tokens.forEach(t=>t.taken=true);Object.assign(g.p,{x:h.x,y:h.y+35,vy:0,vx:0,ground:false,hp:100});importedStep(g,{},1/60);assert.equal(h.taken,false);g.p.hp=60;importedStep(g,{},1/60);assert.equal(h.taken,true);assert.equal(g.p.hp,90);}
+});

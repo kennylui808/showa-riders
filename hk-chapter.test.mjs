@@ -62,3 +62,12 @@ test('forty stages have forty distinct monsters and bosses, no cross-role reuse'
 test('new fighters use unique ordinary attack animations and identical energy mechanic',()=>{
  for(const [id,pose] of [['robo','roboPunch'],['bio','bioSlash']]){const g=E.makeGame(id,'normal',1,'hk');g.p.energy=0;const e=g.enemies[0];Object.assign(e,{x:110,y:300,hp:10});E.attack(g,false,'punch');assert.equal(g.p.attackPose,pose);assert.equal(g.p.energy,10);assert.equal(e.hp,8);}
 });
+test('Hong Kong finale is Tsim Sha Tsui Clock Tower, with Central moved to stage 14 and final boss/difficulty retained',()=>{
+ const mid=S.HK_STAGES[13],final=S.HK_STAGES[19];assert.equal(mid.prefecture,'中環');assert.equal(mid.background,'hk-bg-20.jpg');assert.equal(mid.regularSprites[0],'new-monster-eagle.png');assert.equal(final.prefecture,'尖沙咀');assert.match(final.zh,/尖沙咀.*最終決戰/);assert.equal(final.background,'hk-bg-14.jpg');assert.equal(final.regularSprites[0],'new-monster-gaina-turtle.png');assert.equal(final.bossSprite,'hk-boss-crisis.png');assert.equal(final.monsterTier,'heavy');assert.equal(new Set(S.HK_STAGES.map(s=>s.regularSprites[0])).size,20);
+});
+test('HK airport uses distinct robotic monster and boss; bat and chameleon relocate to Peak',()=>{
+ const airport=S.HK_STAGES[0],peak=S.HK_STAGES[18];
+ assert.equal(airport.regularSprites[0],'new-monster-cube.png');assert.equal(airport.bossSprite,'hk-boss-gatzone.png');
+ assert.equal(peak.regularSprites[0],'boss2.png');assert.equal(peak.bossSprite,'hk-boss-leech.png');
+ assert.equal(S.HK_STAGES[10].bossSprite,'boss20.png');
+});

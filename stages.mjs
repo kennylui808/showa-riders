@@ -1,4 +1,4 @@
-import {ENEMY_ROSTER} from './enemy-roster.mjs?v=1.6.0';
+import {ENEMY_ROSTER} from './enemy-roster.mjs?v=1.6.1';
 const rows=[
 ['Tokyo Rooftops','東京天台','Spider Man','蜘蛛男','shocker','city','#4699ed','#b7ebff','#b94e3b'],
 ['Yokohama Harbor','橫濱港','Bat Man','蝙蝠男','shocker','harbor','#1e4c77','#eaba91','#a05839'],
@@ -109,18 +109,18 @@ const hkLocations=[
  ['深水埗','深水埗街市','Sham Shui Po Market','city'],
  ['旺角','旺角・女人街','Mong Kok Ladies Market','city'],
  ['油麻地','油麻地・廟街','Temple Street','city'],
- ['尖沙咀','尖沙咀鐘樓','Tsim Sha Tsui Clock Tower','harbor'],
+ ['中環','中環・維多利亞港','Central Victoria Harbour','city'],
  ['長洲','長洲碼頭','Cheung Chau Pier','harbor'],
  ['赤柱','赤柱海濱','Stanley Waterfront','coast'],
  ['淺水灣','淺水灣海灘','Repulse Bay','coast'],
  ['香港仔','香港仔・海洋公園','Ocean Park','mountain'],
  ['太平山','太平山頂','Victoria Peak','mountain'],
- ['中環','中環・維港最終決戰','Central Victoria Harbour','city'],
+ ['尖沙咀','尖沙咀鐘樓・最終決戰','Tsim Sha Tsui Clock Tower – Final Battle','harbor'],
 ];
 const hkAnchor=[.19,.55,.22,.37,.42,.76,.42,.35,.50,.53,.55,.38,.5,.42,.25,.29,.29,.51,.40,.49];
 export const HK_STAGES=STAGES.map((s,i)=>{
- const [prefecture,zh,en,theme]=hkLocations[i];
- const group=soldierForStage(i,'hk'),[boss,bossZh,bossSprite]=ENEMY_ROSTER.hkBoss[i];return {...s,boss,bossZh,bossSprite,group,regularSprites:[ENEMY_ROSTER.hkMonsters[i],'soldier-'+group+'.png'],prefecture,zh,en,theme,country:'hk',landmarkAnchor:hkAnchor[i],background:'hk-bg-'+(i+1)+'.jpg'};
+ const [prefecture,zh,en,theme]=hkLocations[i],landmarkIndex=i===13?19:i===19?13:i;
+ const group=soldierForStage(i,'hk'),[boss,bossZh,bossSprite]=ENEMY_ROSTER.hkBoss[i];return {...s,boss,bossZh,bossSprite,group,regularSprites:[ENEMY_ROSTER.hkMonsters[landmarkIndex],'soldier-'+group+'.png'],prefecture,zh,en,theme,country:'hk',landmarkAnchor:hkAnchor[landmarkIndex],background:'hk-bg-'+(landmarkIndex+1)+'.jpg'};
 });
 export function stagesForCountry(country='jp'){
  if(country==='jp')return STAGES;

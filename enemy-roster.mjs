@@ -104,9 +104,9 @@ export const ENEMY_ROSTER={
   ],
   "hkBoss": [
     [
-      "Leech Chameleon",
-      "水蛭變色龍",
-      "hk-boss-leech.png"
+      "Gat Zone",
+      "加迪遜",
+      "hk-boss-gatzone.png"
     ],
     [
       "Bloodsucking Mammoth",
@@ -154,9 +154,9 @@ export const ENEMY_ROSTER={
       "hk-boss-creation.png"
     ],
     [
-      "Gat Zone",
-      "加迪遜",
-      "hk-boss-gatzone.png"
+      "General Shadow",
+      "影子將軍",
+      "boss20.png"
     ],
     [
       "Magnet Commander",
@@ -194,9 +194,9 @@ export const ENEMY_ROSTER={
       "hk-boss-blank.png"
     ],
     [
-      "General Shadow",
-      "影子將軍",
-      "boss20.png"
+      "Leech Chameleon",
+      "水蛭變色龍",
+      "hk-boss-leech.png"
     ],
     [
       "Crisis Emperor",
@@ -227,7 +227,7 @@ export const ENEMY_ROSTER={
     "monster-gainagamos.png"
   ],
   "hkMonsters": [
-    "boss2.png",
+    "new-monster-cube.png",
     "monster-sarracenian.png",
     "new-monster-hammer-jelly.png",
     "new-monster-eiking.png",
@@ -245,7 +245,7 @@ export const ENEMY_ROSTER={
     "new-monster-shark.png",
     "new-monster-eel-turtle.png",
     "boss7.png",
-    "new-monster-eagle.png",
-    "new-monster-cube.png"
+    "boss2.png",
+    "new-monster-eagle.png"
   ]
 };

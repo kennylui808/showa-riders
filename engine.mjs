@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS,stagesForCountry} from './stages.mjs?v=1.6.0';
+import {STAGES,MONSTERS,stagesForCountry} from './stages.mjs?v=1.6.1';
 // The new campaign uses fresh progress keys, leaving legacy saves untouched.
 const CAMPAIGN_KEYS=new Set(['cleared','stage','rider','riderUnlocksV2','riderUnlocksV3','scores']);
 export function campaignStorageKey(key,country='jp'){return 'showa7-'+(CAMPAIGN_KEYS.has(key)?'campaignV2-':'')+(country==='hk'&&['cleared','stage','scores'].includes(key)?'hk-':'')+key;}
@@ -185,7 +185,7 @@ const healingBonus=stageNumber%3===0;
 const lateLedges=highLedges.filter(([a,b])=>(a+b)/2>=2200);
 const availableBonusLedges=healingBonus&&lateLedges.length?lateLedges:highLedges;
 const chosen=availableBonusLedges.length?availableBonusLedges[(stageNumber*3)%availableBonusLedges.length]:null;
-const bonusTokens=chosen?[{x:(chosen[0]+chosen[1])/2,y:chosen[2]-92,id:43,kind:healingBonus&&lateLedges.length?'heal':'gem',taken:false,hidden:true,ledgeY:chosen[2]}]:[];
+const bonusTokens=chosen?[{x:(chosen[0]+chosen[1])/2,y:chosen[2]-152,id:43,kind:healingBonus&&lateLedges.length?'heal':'gem',taken:false,ledgeY:chosen[2]}]:[];
 return {rider,stage,country,difficulty,sounds:[],projectiles:[],heals,phase:'playing',clock:0,p:{x:80,y:300,vx:0,vy:0,face:1,hp:100,coins:0,energy:ENERGY_CHARGE,ground:true,inv:0,cool:0,fx:0,score:0,checkpoint:80},ground,platforms,tokens,bonusTokens,enemies:[830,480,1030,1210,1390,1650,1840,2150,2380,2830,3470,3600,3900,4310,4470,4830,4975,5290,5430,5700,5850].map((raw,i)=>regularEnemy(stage,raw,i,safeX,difficulty,m,regularM)).concat({x:6090,start:6090,y:300,hp:bossHp,maxHp:bossHp,v:45*m,dir:-1,boss:true,hit:0,id:99,name:stage.boss,shot:2.1,bossPattern:stageNumber%5}),bossDead:false}}
 export function collect(g,id){const t=[...g.tokens,...(g.bonusTokens||[])].find(t=>t.id===id);if(!t||t.taken||t.kind==='heal'&&g.p.hp>=100)return false;t.taken=true;g.sounds.push('pickup');if(t.kind==='heal'){g.p.hp=Math.min(100,g.p.hp+30);return true;}g.p.coins++;g.p.energy=Math.min(ENERGY_MAX,g.p.energy+5);g.p.score+=30;return true}
 export function damage(g,n){const p=g.p;if(p.inv>0||g.phase!=='playing')return false;p.hp=Math.max(0,p.hp-n);g.sounds.push('hurt');p.inv=1.0;if(!p.hp){g.phase='lost';g.restartIn=3};return true}
@@ -215,6 +215,7 @@ export function attack(g,special=false,normalPose='punch'){
  else resolveAttack(g,special,p.attackPose,p.hitIds);
  return true;
 }
+export function pickupTouches(p,t,range=30,bodyHeight=p.ground?87:(p.fx>0&&p.attackPose==='kick'?66:87)){return Math.abs(t.x-p.x)<range&&t.y>=p.y-bodyHeight-8&&t.y<=p.y+8}
 export function step(g,input,dt){dt=Math.max(0,Math.min(.1,dt));if(g.phase==='lost'){g.restartIn=Math.max(0,g.restartIn-dt);if(g.restartIn<=1e-8)Object.assign(g,makeGame(g.rider.id,g.difficulty,g.stage.id,g.country),{restartIn:0});return;}if(g.phase!=='playing')return;g.clock+=dt;const p=g.p,r=g.rider;p.inv=Math.max(0,p.inv-dt);p.cool=Math.max(0,p.cool-dt);p.fx=Math.max(0,p.fx-dt);
 p.vx=((input.right?1:0)-(input.left?1:0))*r.speed;if(p.vx&&!p.specialSequence)p.face=Math.sign(p.vx);p.spin=Math.max(0,(p.spin||0)-dt);const jumped=!!(input.jump&&p.ground);if(jumped){g.sounds.push('jump');p.vy=-r.jump;p.ground=false;if(r.id==='r2'||r.id==='v3'){p.spin=p.spinDuration=r.id==='v3'?.44:.32;}}const oldY=p.y;let dash=0;
 if(p.specialSequence?.kind==='r2'){const q=p.specialSequence;const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};dash=q.face*46*(ease((q.elapsed+dt-.12)/.44)-ease((q.elapsed-.12)/.44));
@@ -223,10 +224,10 @@ if(p.specialSequence?.kind==='r2'){const q=p.specialSequence;const ease=v=>{v=Ma
 }p.x=Math.max(25,Math.min(WORLD-25,p.x+p.vx*dt+dash));p.vy+=1250*dt;p.y+=p.vy*dt;p.ground=false;
 const surfaces=g.ground.map(a=>[...a,FLOOR]).concat(g.platforms).sort((a,b)=>a[2]-b[2]);if(p.vy>=0){for(let [a,b,y] of surfaces){if(p.x>a&&p.x<b&&oldY<=y+1&&p.y>=y){p.y=y;p.vy=0;p.ground=true;if(y===FLOOR&&p.x>a+50&&p.x<b-50)p.checkpoint=p.x;break;}}}
 if(p.y>450){if(damage(g,25)&&g.phase==='playing'){p.x=p.checkpoint;p.y=FLOOR;p.vy=0;p.ground=true;}else if(g.phase==='playing'){p.x=p.checkpoint;p.y=FLOOR;p.vy=0;}}
-for(const t of g.tokens)if(!t.taken&&Math.abs(t.x-p.x)<30&&Math.abs(t.y-(p.y-24))<33)collect(g,t.id);
-for(const t of g.bonusTokens||[])if(!t.taken&&p.y<t.ledgeY-20&&Math.abs(t.x-p.x)<30&&Math.abs(t.y-(p.y-24))<33)collect(g,t.id);
+for(const t of g.tokens)if(!t.taken&&pickupTouches(p,t))collect(g,t.id);
+for(const t of g.bonusTokens||[])if(!t.taken&&p.y<t.ledgeY-20&&pickupTouches(p,t,30,46))collect(g,t.id);
 for(let e of g.enemies){e.hit=Math.max(0,e.hit-dt);e.aimTime=Math.max(0,(e.aimTime||0)-dt);if(e.hp<=0)continue;let lim=e.boss?135:45;const support=g.ground.find(([a,b])=>e.start>=a&&e.start<=b);const inset=e.boss?52:36;const left=Math.max(e.start-lim,support?support[0]+inset:e.start-lim),right=Math.min(e.start+lim,support?support[1]-inset:e.start+lim);if(left<=right){const next=e.x+(e.aimTime>0?0:e.v*e.dir*dt);if(next>=right){e.x=right;e.dir=-1;}else if(next<=left){e.x=left;e.dir=1;}else e.x=next;}else if(support){e.x=(support[0]+support[1])/2;}if(Math.abs(e.x-p.x)<(e.boss?43:24)&&Math.abs(e.y-p.y)<43){if(p.vy>80&&!e.boss&&p.y<e.y-12){e.hp=Math.max(0,e.hp-1);g.sounds.push('hit');p.vy=-270;p.score+=e.hp?0:100;}else damage(g,e.boss?(g.difficulty==='easy'?6:g.difficulty==='hard'?25:20):e.contactDamage);}}
-for(const h of g.heals)if(!h.taken&&p.hp<100&&Math.abs(h.x-p.x)<28&&Math.abs(h.y-(p.y-24))<33){h.taken=true;g.sounds.push('pickup');p.hp=Math.min(100,p.hp+30);}
+for(const h of g.heals)if(!h.taken&&p.hp<100&&pickupTouches(p,h,28)){h.taken=true;g.sounds.push('pickup');p.hp=Math.min(100,p.hp+30);}
 // Every ordinary creature can fire; one regular projectile at a time.
 for(const e of g.enemies){if(e.hp<=0||!e.ranged||g.clock<3)continue;
  const distance=Math.abs(e.x-p.x);
@@ -254,10 +255,3 @@ g.projectiles=g.projectiles.filter(b=>b.life>0);
 if(p.punchActive>0&&g.phase==='playing'){resolveAttack(g,false,p.attackPose,p.hitIds);p.punchActive=Math.max(0,p.punchActive-dt);}
 if(p.specialSequence){const seq=p.specialSequence;seq.elapsed=Math.min(seq.duration,seq.elapsed+dt);if(!seq.hit&&seq.elapsed+1e-8>=seq.impact&&g.phase==='playing'){seq.hit=true;resolveAttack(g,true,p.attackPose,p.hitIds,seq.secondImpact?r.special/2:r.special)}if(seq.secondImpact&&!seq.secondHit&&seq.elapsed+1e-8>=seq.secondImpact&&g.phase==='playing'){seq.secondHit=true;resolveAttack(g,true,p.attackPose,new Set(),r.special/2)}if(seq.elapsed+1e-8>=seq.duration){p.specialSequence=null;p.special=false;p.fx=0;}}else if(input.special&&attack(g,true)){}else if(jumped){if(!attack(g,false,'kick')&&!p.special){p.attackPose='kick';p.fx=Math.max(.16,p.fx);}}else if(input.kick||p.punchBuffer>0)attack(g);p.punchBuffer=Math.max(0,(p.punchBuffer||0)-dt);if(g.phase==='playing'&&p.x>=WORLD-75&&p.vx>0&&g.bossDead)g.phase='won';
 }
-
-// Device-local personal records. Only won rounds; per-stage maximum, known Rider ID,
-// no fabricated score for historical cleared stages. A tied record keeps its owner.
-function normalizeScores(records){const out={};if(!records||typeof records!=='object')return out;for(const [id,v] of Object.entries(records)){const n=Number(id),score=typeof v==='number'?v:v?.score,rider=typeof v==='object'?v?.rider:null;if(Number.isInteger(n)&&n>=1&&n<=20&&Number.isSafeInteger(score)&&score>=0)out[n]={score,rider:RIDERS.some(r=>r.id===rider)?rider:null}}return out}
-export function recordStageScore(records,g){const next=normalizeScores(records),id=g?.stage?.id,score=g?.p?.score,rider=g?.rider?.id;if(g?.phase!=='won'||!Number.isInteger(id)||id<1||id>20||!Number.isSafeInteger(score)||score<0||!RIDERS.some(r=>r.id===rider))return next;if(!next[id]||score>next[id].score)next[id]={score,rider};return next}
-export function scoreTotal(records){return Object.values(normalizeScores(records)).reduce((sum,v)=>sum+v.score,0)}
-export function scoreEntries(records){return normalizeScores(records)}
