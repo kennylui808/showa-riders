@@ -74,8 +74,16 @@ function regularEnemy(stage,raw,i,safeX,difficulty,m,regularM){
 // The same 30 HP per pickup, with gently fewer pickups after each five stages.
 function healingLocations(difficulty,stage){
  const block=Math.floor((stage-1)/5);
- const slots=difficulty==='easy'?[430,870,1280,1760,2200,2700,3070,3500,3980,4450,4900,5400,5790,5960]:difficulty==='normal'?[430,870,1280,1760,2200,2700,3200,3850,4470,5030,5590,5900]:[1010,2045,2800,3330,4255,4890,5680,5900];
- const count=difficulty==='normal'?[12,10,9,7][block]:slots.length-block;
+ // Hand-space the campaign pickups before safeX snaps them onto solid ground.
+ // Keep the last pickup at 5900 and avoid regular enemy patrol centers.
+ if(difficulty==='normal')return [
+  [410,880,1320,1770,2310,2900,3370,3830,4380,4900,5360,5900],
+  [430,990,1720,2300,2900,3380,4060,4700,5360,5900],
+  [460,1180,1770,2450,3120,3780,4400,5160,5900],
+  [430,1320,2230,3130,4030,4910,5900]
+ ][block];
+ const slots=difficulty==='easy'?[430,870,1280,1760,2200,2700,3070,3500,3980,4450,4900,5400,5790,5960]:[1010,2045,2800,3330,4255,4890,5680,5900];
+ const count=slots.length-block;
  return Array.from({length:count},(_,i)=>slots[Math.round(i*(slots.length-1)/(count-1))]);
 }
 export function makeGame(id,difficulty='normal',stageNumber=1){const rider=RIDERS.find(r=>r.id===id);if(!rider)throw Error('Unknown Rider');if(!['easy','normal','hard'].includes(difficulty))throw Error('Unknown difficulty');const stage=STAGES[stageNumber-1];if(!stage)throw Error('Unknown stage');const m=difficulty==='normal'?.9+(stageNumber-1)*.036:(difficulty==='easy'?.8:1.3)*(1+(stageNumber-1)*.032);

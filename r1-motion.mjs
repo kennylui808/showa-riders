@@ -37,7 +37,8 @@ export function motion(p,clock){
  }
  const dt=cap(clock-s.time);
  if(!s.ground&&p.ground)s.land=clock;
- if(s.ground&&!p.ground)s.lift=clock;
+ // A ledge drop or knockback isn't a jump attack. Only animate a launched kick.
+ if(s.ground&&!p.ground)s.lift=p.vy<0&&p.attackPose==='kick'&&p.fx>0&&!p.specialSequence&&p.cool>=.32?clock:-1;
  if(p.ground)s.phase=(s.phase+Math.min(14,Math.abs(p.x-s.x))/78)%1;
  s.run=mix(s.run,p.vx&&p.ground?1:0,1-Math.exp(-dt*32));
  s.air=mix(s.air,p.ground?0:1,1-Math.exp(-dt*45));
