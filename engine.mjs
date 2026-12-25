@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.4.1';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.4.2';
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:220,jump:475,power:2,range:80,special:8,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:220,jump:475,power:2,range:80,special:8,color:'#ff5954'},
@@ -7,14 +7,15 @@ export const RIDERS=[
 {id:'x',en:'X',zh:'X',move:'Vacuum Hell Wheel',zhMove:'真空地獄車',speed:220,jump:475,power:2,range:80,special:8,color:'#9de6ff'},
 {id:'amazon',en:'Amazon',zh:'亞馬遜',move:'Super Great Slice',zhMove:'超級大切斷',speed:220,jump:475,power:2,range:80,special:8,color:'#fb7744'},
 {id:'stronger',en:'Stronger',zh:'強人',move:'Super Electronic Drill Kick',zhMove:'超電子鑽頭踢',speed:220,jump:475,power:2,range:80,special:8,color:'#ffdf38'},
-{id:'black',en:'BLACK',zh:'BLACK',move:'Kingstone Flash',zhMove:'帝王石閃光',speed:220,jump:475,power:2,range:80,special:8,color:'#ed5758',unlockStage:5},
-{id:'shadowmoon',en:'Shadow Moon',zh:'月影',move:'Satan Saber',zhMove:'撒旦劍',speed:220,jump:475,power:2,range:80,special:8,color:'#70ec99',unlockStage:10},
-{id:'blackrx',en:'BLACK RX',zh:'BLACK RX',move:'Revolcrash',zhMove:'光劍必殺',speed:220,jump:475,power:2,range:80,special:8,color:'#78de9b',unlockStage:15}];
+{id:'black',en:'BLACK',zh:'BLACK',move:'Kingstone Flash',zhMove:'帝王石閃光',speed:220,jump:475,power:2,range:80,special:8,color:'#ed5758',unlockStage:10},
+{id:'shadowmoon',en:'Shadow Moon',zh:'月影',move:'Satan Saber',zhMove:'撒旦劍',speed:220,jump:475,power:2,range:80,special:8,color:'#70ec99',unlockStage:15},
+{id:'blackrx',en:'BLACK RX',zh:'BLACK RX',move:'Revolcrash',zhMove:'光劍必殺',speed:220,jump:475,power:2,range:80,special:8,color:'#78de9b',unlockStage:20}];
 // The old save records exact cleared stages, including previously possible
 // out-of-order clears. Retain every record, but only its contiguous prefix
 // can unlock the next stage or bonus rider.
 // Chapter preview selector: only the existing Japanese campaign is playable.
-export const COUNTRIES=[{id:'jp',name:'日本',playable:true}];
+export const COUNTRIES=[{id:'jp',name:'日本',stageCount:20,playable:true},{id:'hk',name:'香港',stageCount:10,playable:false},{id:'us',name:'美國',stageCount:10,playable:false}];
+export function previewStage(index,n){const count=COUNTRIES[index]?.stageCount||1;return Math.min(count,Math.max(1,Math.trunc(Number(n)||1)))}
 export function cycleCountry(index,dir){return (Math.max(0,Math.min(COUNTRIES.length-1,Math.trunc(Number(index)||0)))+Math.sign(dir)+COUNTRIES.length)%COUNTRIES.length}
 export function canPlayCountry(index){return COUNTRIES[index]?.playable===true}
 export function contiguousCleared(completed=[]){
@@ -32,10 +33,13 @@ export function selectableStage(stage,completed=[]){
   const requested=Number(stage);
   return Math.min(maxUnlockedStage(completed),Math.max(1,Number.isFinite(requested)?Math.trunc(requested):1));
 }
-export function migrateRiderUnlocks(completed=[],stored=null){return stored&&typeof stored==='object'?{legacyRX:stored.legacyRX===true}:{legacyRX:contiguousCleared(completed)>=10}}
+export function migrateRiderUnlocks(completed=[],stored=null,oldUnlocks=null){
+ if(stored&&typeof stored==='object')return {legacyBlack:stored.legacyBlack===true,legacyMoon:stored.legacyMoon===true,legacyRX:stored.legacyRX===true};
+ const count=contiguousCleared(completed);return {legacyBlack:count>=5,legacyMoon:count>=10,legacyRX:oldUnlocks?.legacyRX===true||count>=15||oldUnlocks===null&&count>=10};
+}
 export function isRiderUnlocked(id,completed=[],unlocks={}){
   const rider=RIDERS.find(r=>r.id===id);
-  return !!rider&&(!rider.unlockStage||id==='blackrx'&&unlocks.legacyRX===true||contiguousCleared(completed)>=rider.unlockStage);
+  return !!rider&&(!rider.unlockStage||(id==='black'&&unlocks.legacyBlack===true||id==='shadowmoon'&&unlocks.legacyMoon===true||id==='blackrx'&&unlocks.legacyRX===true)||contiguousCleared(completed)>=rider.unlockStage);
 }
 export function selectableRider(id,completed=[],unlocks={}){
   return isRiderUnlocked(id,completed,unlocks)?RIDERS.find(r=>r.id===id):null;
