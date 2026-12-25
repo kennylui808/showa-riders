@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.5.2';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.5.3';
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:220,jump:475,power:2,range:80,special:8,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:220,jump:475,power:2,range:80,special:8,color:'#ff5954'},
@@ -90,10 +90,10 @@ const firstGround=stageGround.map((a,i)=>i===0?[a[0],a[1]+stageNumber-1]:i===sta
 const regularM=difficulty==='easy'?Math.min(1,.8+(stageNumber-1)*.01):m;
 let platforms=plats.concat([[3380,3500,205],[3620,3735,230],[3890,4010,180],[4290,4430,212],[4510,4620,238],[4790,4915,190],[5210,5350,220],[5465,5550,199],[5670,5800,217]]).map((a,i)=>[a[0]+(stageNumber-1)%13,a[1]+(stageNumber-1)%13,a[2]+((stageNumber+i)%7)*4-12]);
 if(stageNumber>5){platforms=[];for(let i=0;i<ground.length-1;i++){let [a,b]=ground[i],n=stageNumber+i,w=94+(n*9)%40,x=a+Math.round((b-a)*(.23+(n%4)*.08));platforms.push([x,x+w,194+(n%5)*13]);if(n%2===0&&b-x>w+128)platforms.push([b-125,b-20,228]);}}
-// Align every lowest platform to a single height: 64px above the floor.
+// Align every lowest platform to a single height: 72px above the floor.
 // Moderate platforms use that height directly, and genuinely high ones
 // use a support at the same height. Gems follow their original platform.
-const DIRECT_RISE=64, MODERATE_RISE=92;
+const DIRECT_RISE=72, MODERATE_RISE=92;
 platforms=platforms.map(([a,b,y])=>[a,b,FLOOR-y<=MODERATE_RISE?FLOOR-DIRECT_RISE:y]);
 const tokenSurfaces=platforms.slice();
 for(const [a,b,y] of tokenSurfaces){
