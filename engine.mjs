@@ -1,4 +1,4 @@
-import {STAGES,MONSTERS} from './stages.mjs?v=1.5.8';
+import {STAGES,MONSTERS} from './stages.mjs?v=1.5.9';
 export const RIDERS=[
 {id:'r1',en:'Rider 1',zh:'一號',move:'Lightning Rider Kick',zhMove:'電光超人踢',speed:220,jump:570,power:2,range:80,special:8,color:'#4be876'},
 {id:'r2',en:'Rider 2',zh:'二號',move:'Rider Double Kick',zhMove:'雙重超人飛踢',speed:220,jump:570,power:2,range:80,special:8,color:'#ff5954'},
@@ -65,7 +65,7 @@ const enemyTiers={
 const monsterBySprite=new Map(MONSTERS.map(m=>[m.sprite,m]));
 function regularEnemy(stage,raw,i,safeX,difficulty,m,regularM){
   const sprite=stage.regularSprites[i%stage.regularSprites.length];
-  const tier=monsterBySprite.get(sprite)?.tier||'soldier';
+  const tier=monsterBySprite.has(sprite)?stage.monsterTier:'soldier';
   const stats=enemyTiers[tier];
   const hp=Math.ceil(stats.hp*regularM);
   const contactDamage=Math.max(1,Math.round((difficulty==='easy'?4:difficulty==='hard'?14:6+3.5*(stage.id-1)/19)*stats.damage*(1+(stage.id-1)*.006)));
@@ -113,6 +113,14 @@ for(const [a,b,y] of tokenSurfaces){
   let x=fromLeft?anchor-48:anchor-24;
   x=Math.max(q.l+4,Math.min(q.r-76,x));
   platforms.push([x,x+72,FLOOR-DIRECT_RISE]);
+}
+// Redistribute nearby ground gems to empty ledges; every jump has a reward.
+for(const surface of platforms.slice().sort((a,b)=>a[0]-b[0]||b[2]-a[2])){
+  const [a,b,y]=surface;
+  if(tokens.some(t=>t.y===y-23&&t.x>a&&t.x<b))continue;
+  const mid=(a+b)/2;
+  const donor=tokens.filter(t=>t.y===265).sort((u,v)=>Math.abs(u.x-mid)-Math.abs(v.x-mid))[0];
+  if(donor){donor.x=mid;donor.y=y-23;}
 }
 // One optional hidden reward on a rewarding second ledge, never a third platform.
 const highLedges=tokenSurfaces.filter(([a,b,y])=>y===FLOOR-2*DIRECT_RISE);

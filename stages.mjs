@@ -73,8 +73,14 @@ const locations=[
  existing('沖繩',13,'沖繩遺跡'),
  existing('東京',20,'東京最終決戰')
 ];
+// Match creatures and bosses to the setting, while preserving each stage's combat tier.
+const biomeMonsters=['mammoth','gorgom-bat','mammoth','icarus','crab','drillmole','hitodenger','tvfly','crocodile','stagbeetle','mushroom','stagbeetle','neptune','mechagorilla','crocodile','hitodenger','sawlizard','scorpion','gorgom-bat','gungadin'];
+// Boss IDs refer to existing original artwork, not stage order.
+const biomeBosses=[19,18,17,2,3,10,6,15,11,14,5,8,9,16,1,12,7,4,13,20];
 export const STAGES=rows.map((r,i)=>{
-const soldier='soldier-'+(r[4]==='delza'?'black':r[4])+'.png';
-const regularSprites=['monster-'+activeMonsters[Math.floor(i/2)]+'.png',soldier];
-return {id:i+1,...locations[i],boss:r[2],bossZh:r[3],group:r[4],bossSprite:'boss'+(i+1)+'.png',regularSprites};
+const bossId=biomeBosses[i],boss=rows[bossId-1];
+const soldier='soldier-'+(boss[4]==='delza'?'black':boss[4])+'.png';
+const regularSprites=['monster-'+biomeMonsters[i]+'.png',soldier];
+const monsterTier=MONSTERS.find(m=>m.id===activeMonsters[Math.floor(i/2)]).tier;
+return {id:i+1,...locations[i],boss:boss[2],bossZh:boss[3],group:boss[4],bossSprite:'boss'+bossId+'.png',regularSprites,monsterTier};
 })
